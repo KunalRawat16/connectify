@@ -8,11 +8,13 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.models.conversation import Conversation, ConversationMember, Message
 from app.models.user import User
+from app.services.upload_storage import STORED_FILENAME_PATTERN, UPLOAD_DIR
 from app.schemas.chat import (
     ConversationPreviewMessage,
     ConversationResponse,
     GroupMemberProfile,
     MarkReadResponse,
+    MessageDeleteResponse,
     MessageListResponse,
     MessageResponse,
 )
@@ -97,6 +99,36 @@ def _serialize_message(message: Message) -> MessageResponse:
     )
 
 
+def _serialize_preview_message(message: Message | None) -> ConversationPreviewMessage | None:
+    if not message:
+        return None
+    return ConversationPreviewMessage(
+        id=message.id,
+        sender_id=message.sender_id,
+        sender_display_name=message.sender.display_name if message.sender else None,
+        content=message.content,
+        message_type=message.message_type,
+        attachment_name=message.attachment_name,
+        created_at=message.created_at,
+        delivered_at=message.delivered_at,
+    )
+
+
+def _compute_unread_count(
+    db: Session,
+    conversation_id: uuid.UUID,
+    member: ConversationMember | None,
+    user_id: uuid.UUID,
+) -> int:
+    unread_filters = [
+        Message.conversation_id == conversation_id,
+        Message.sender_id != user_id,
+    ]
+    if member and member.last_read_at is not None:
+        unread_filters.append(Message.created_at > member.last_read_at)
+    return db.scalar(select(func.count(Message.id)).where(*unread_filters)) or 0
+
+
 def _serialize_conversation(
     db: Session,
     conversation: Conversation,
@@ -142,14 +174,7 @@ def _serialize_conversation(
         .limit(1)
     )
 
-    unread_filters = [
-        Message.conversation_id == conversation.id,
-        Message.sender_id != current_user_id,
-    ]
-    if my_member and my_member.last_read_at is not None:
-        unread_filters.append(Message.created_at > my_member.last_read_at)
-
-    unread_count = db.scalar(select(func.count(Message.id)).where(*unread_filters)) or 0
+    unread_count = _compute_unread_count(db, conversation.id, my_member, current_user_id)
 
     other_user_profile = (
         UserPublicProfile.model_validate(other_member.user)
@@ -163,18 +188,7 @@ def _serialize_conversation(
         else (other_member.last_read_at if other_member else None)
     )
 
-    preview_msg = None
-    if last_msg:
-        preview_msg = ConversationPreviewMessage(
-            id=last_msg.id,
-            sender_id=last_msg.sender_id,
-            sender_display_name=last_msg.sender.display_name if last_msg.sender else None,
-            content=last_msg.content,
-            message_type=last_msg.message_type,
-            attachment_name=last_msg.attachment_name,
-            created_at=last_msg.created_at,
-            delivered_at=last_msg.delivered_at,
-        )
+    preview_msg = _serialize_preview_message(last_msg)
 
     return ConversationResponse(
         id=conversation.id,
@@ -669,6 +683,91 @@ def create_message(
     )
 
     return _serialize_message(loaded_msg), member_ids
+
+
+def _delete_orphaned_upload(db: Session, attachment_url: str | None) -> None:
+    if not attachment_url or not attachment_url.startswith("/api/uploads/"):
+        return
+    still_referenced = db.scalar(
+        select(Message.id).where(Message.attachment_url == attachment_url).limit(1)
+    )
+    if still_referenced:
+        return
+    stored_name = attachment_url.rsplit("/", 1)[-1]
+    if not STORED_FILENAME_PATTERN.match(stored_name):
+        return
+    target = (UPLOAD_DIR / stored_name).resolve()
+    if target.parent == UPLOAD_DIR.resolve():
+        target.unlink(missing_ok=True)
+
+
+def delete_message(
+    db: Session,
+    conversation_id: uuid.UUID,
+    message_id: uuid.UUID,
+    current_user_id: uuid.UUID,
+) -> tuple[dict[uuid.UUID, MessageDeleteResponse], list[uuid.UUID]]:
+    """Delete a message sent by current_user_id and compute updated preview/unread state."""
+    conversation, _ = _require_membership(db, conversation_id, current_user_id)
+
+    message = db.scalar(
+        select(Message).where(
+            Message.id == message_id,
+            Message.conversation_id == conversation.id,
+        )
+    )
+    if not message:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Message not found.",
+        )
+    if message.message_type == "system":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="System messages cannot be deleted.",
+        )
+    if message.sender_id != current_user_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You can only delete your own messages.",
+        )
+
+    attachment_url = message.attachment_url
+    db.delete(message)
+    db.flush()
+
+    latest_msg = db.scalar(
+        select(Message)
+        .options(selectinload(Message.sender))
+        .where(Message.conversation_id == conversation.id)
+        .order_by(Message.created_at.desc())
+        .limit(1)
+    )
+    conversation.updated_at = latest_msg.created_at if latest_msg else conversation.created_at
+    db.commit()
+
+    _delete_orphaned_upload(db, attachment_url)
+
+    preview_msg = _serialize_preview_message(latest_msg)
+    members = list(
+        db.scalars(
+            select(ConversationMember).where(
+                ConversationMember.conversation_id == conversation.id
+            )
+        ).all()
+    )
+    member_ids = [m.user_id for m in members]
+    responses = {
+        m.user_id: MessageDeleteResponse(
+            conversation_id=conversation.id,
+            message_id=message_id,
+            last_message=preview_msg,
+            updated_at=conversation.updated_at,
+            unread_count=_compute_unread_count(db, conversation.id, m, m.user_id),
+        )
+        for m in members
+    }
+    return responses, member_ids
 
 
 def mark_message_delivered(

@@ -151,3 +151,13 @@ class MarkReadResponse(BaseModel):
     conversation_id: uuid.UUID
     user_id: uuid.UUID
     last_read_at: datetime
+
+
+class MessageDeleteResponse(BaseModel):
+    """Response and WebSocket payload emitted after a message is deleted."""
+
+    conversation_id: uuid.UUID
+    message_id: uuid.UUID
+    last_message: ConversationPreviewMessage | None = None
+    updated_at: datetime
+    unread_count: int = 0

@@ -9,11 +9,9 @@ from pydantic import BaseModel
 
 from app.dependencies import get_current_user
 from app.models.user import User
+from app.services.upload_storage import STORED_FILENAME_PATTERN, UPLOAD_DIR
 
 router = APIRouter(prefix="/api/uploads", tags=["Uploads"])
-
-UPLOAD_DIR = Path(__file__).resolve().parents[2] / "uploads"
-UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 MB
 
@@ -43,8 +41,6 @@ ALLOWED_FILE_MIME_TYPES = {
     "video/mp4": ".mp4",
     "video/webm": ".webm",
 }
-
-STORED_FILENAME_PATTERN = re.compile(r"^[a-f0-9]{32}(?:\.[a-z0-9]{1,10})?$")
 
 
 class UploadResponse(BaseModel):

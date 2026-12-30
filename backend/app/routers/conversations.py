@@ -15,6 +15,7 @@ from app.schemas.chat import (
     GroupMembersAddRequest,
     MarkReadResponse,
     MessageCreate,
+    MessageDeleteResponse,
     MessageListResponse,
     MessageResponse,
 )
@@ -22,6 +23,7 @@ from app.services.chat_service import (
     add_group_members,
     create_group_conversation,
     create_message,
+    delete_message,
     get_conversation_detail,
     get_conversation_member_ids,
     get_conversation_messages,
@@ -229,6 +231,36 @@ async def post_message(
         },
     )
     return message
+
+
+@router.delete(
+    "/{conversation_id}/messages/{message_id}",
+    response_model=MessageDeleteResponse,
+)
+async def delete_chat_message(
+    conversation_id: uuid.UUID,
+    message_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> MessageDeleteResponse:
+    """Delete a message sent by the authenticated user and notify conversation participants."""
+    responses_by_user, member_ids = delete_message(
+        db,
+        conversation_id=conversation_id,
+        message_id=message_id,
+        current_user_id=current_user.id,
+    )
+    for uid in member_ids:
+        payload = responses_by_user.get(uid)
+        if payload:
+            await manager.send_to_user(
+                uid,
+                {
+                    "type": "message_deleted",
+                    **payload.model_dump(mode="json"),
+                },
+            )
+    return responses_by_user[current_user.id]
 
 
 @router.post("/{conversation_id}/read", response_model=MarkReadResponse)

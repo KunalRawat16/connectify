@@ -15,6 +15,7 @@ from app.schemas.chat import (
     GroupMembersAddRequest,
     MarkReadResponse,
     MessageCreate,
+    MessageDeleteResponse,
     MessageListResponse,
     MessageResponse,
 )
@@ -36,6 +37,7 @@ __all__ = [
     "GroupMemberProfile",
     "MessageCreate",
     "MessageResponse",
+    "MessageDeleteResponse",
     "ConversationPreviewMessage",
     "ConversationResponse",
     "MessageListResponse",

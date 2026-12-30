@@ -226,6 +226,41 @@ export function DashboardPage() {
     };
   }, [markConversationAsRead]);
 
+  const applyDeletedMessageUpdate = useCallback(
+    ({ conversation_id: convId, message_id: deletedId, last_message, updated_at, unread_count }) => {
+      if (!convId || !deletedId) return;
+
+      setMessagesByConv((prev) => {
+        const list = prev[convId];
+        if (!list) return prev;
+        return {
+          ...prev,
+          [convId]: list.filter((m) => m.id !== deletedId),
+        };
+      });
+
+      setConversations((prev) => {
+        const updated = prev.map((conv) => {
+          if (conv.id !== convId) return conv;
+          return {
+            ...conv,
+            last_message: last_message ?? null,
+            updated_at: updated_at || conv.updated_at,
+            unread_count: typeof unread_count === 'number' ? unread_count : conv.unread_count,
+          };
+        });
+        return [...updated].sort(
+          (a, b) =>
+            (parseServerDate(b.updated_at)?.getTime() || 0) -
+            (parseServerDate(a.updated_at)?.getTime() || 0),
+        );
+      });
+
+      setToastNotification((prev) => (prev?.conversationId === convId ? null : prev));
+    },
+    [],
+  );
+
   // Subscribe to real-time WebSocket events
   useEffect(() => {
     const unsubscribe = subscribe((event) => {
@@ -326,6 +361,8 @@ export function DashboardPage() {
             toastTimerRef.current = setTimeout(() => setToastNotification(null), 5000);
           }
         }
+      } else if (event.type === 'message_deleted') {
+        applyDeletedMessageUpdate(event);
       } else if (event.type === 'conversation_updated' && event.conversation) {
         const updatedConv = event.conversation;
         setConversations((prev) => {
@@ -516,7 +553,14 @@ export function DashboardPage() {
       clearTimeout(toastTimerRef.current);
       Object.values(typingTimersRef.current).forEach(clearTimeout);
     };
-  }, [subscribe, user?.id, loadConversations, markConversationAsRead, sendEvent]);
+  }, [
+    subscribe,
+    user?.id,
+    loadConversations,
+    markConversationAsRead,
+    sendEvent,
+    applyDeletedMessageUpdate,
+  ]);
 
   const activeConversation = useMemo(
     () => conversations.find((c) => c.id === activeConversationId) || null,
@@ -665,6 +709,22 @@ export function DashboardPage() {
         }));
       }
     }
+  }
+
+  async function handleDeleteMessage(message) {
+    if (!activeConversationId || !message?.id) return;
+    if (message.failed) {
+      setMessagesByConv((prev) => ({
+        ...prev,
+        [activeConversationId]: (prev[activeConversationId] || []).filter(
+          (m) => m.id !== message.id,
+        ),
+      }));
+      return;
+    }
+
+    const result = await conversationsApi.deleteMessage(activeConversationId, message.id);
+    applyDeletedMessageUpdate(result);
   }
 
   function handleRetryMessage(failedMsg) {
@@ -1071,6 +1131,7 @@ export function DashboardPage() {
                 typingUserNames={Object.values(typingByConv[activeConversation.id] || {})}
                 onLoadOlder={handleLoadOlderMessages}
                 onSendMessage={handleSendMessage}
+                onDeleteMessage={handleDeleteMessage}
                 onRetryMessage={handleRetryMessage}
                 onTypingChange={handleTypingChange}
                 onOpenGroupInfo={() => setIsGroupInfoOpen(true)}

@@ -11,6 +11,7 @@ import {
   Paperclip,
   RotateCw,
   Send,
+  Trash2,
   Upload,
   Users,
   X,
@@ -36,76 +37,12 @@ function formatFileSize(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-export function ChatWindow({
-  conversation,
-  currentUser,
-  messages,
-  initialUnreadCount = 0,
-  hasMore,
-  isLoadingMessages,
-  isLoadingOlder,
-  typingUserNames = [],
-  onLoadOlder,
-  onSendMessage,
-  onRetryMessage,
-  onTypingChange,
-  onOpenGroupInfo,
-  onBack,
-}) {
-  const [draft, setDraft] = useState('');
-  const [sendError, setSendError] = useState('');
-  const [pendingAttachment, setPendingAttachment] = useState(null);
-  const [uploadProgress, setUploadProgress] = useState(0);
-  const [isUploading, setIsUploading] = useState(false);
-  const [isDraggingOver, setIsDraggingOver] = useState(false);
-  const [lightboxImage, setLightboxImage] = useState(null);
-
-  const isGroup = Boolean(conversation?.is_group);
-  const otherUser = conversation?.other_user;
-  const otherLastReadDate = parseServerDate(conversation?.other_last_read_at);
-  const isOtherTyping = typingUserNames.length > 0;
-  const onlineMemberCount = isGroup
-    ? (conversation?.members || []).filter((m) => m.is_online).length
-    : 0;
-
-  const typingText =
-    typingUserNames.length === 1
-      ? `${typingUserNames[0]} is typing…`
-      : typingUserNames.length === 2
-        ? `${typingUserNames[0]} and ${typingUserNames[1]} are typing…`
-        : typingUserNames.length > 2
-          ? `${typingUserNames.length} people are typing…`
-          : '';
-
-  useMinuteTick(!isGroup && !otherUser?.is_online);
-
-  const formRef = useRef(null);
-  const textareaRef = useRef(null);
-  const fileInputRef = useRef(null);
-  const dialogRef = useRef(null);
-  const scrollContainerRef = useRef(null);
-  const bottomAnchorRef = useRef(null);
-  const typingStopTimerRef = useRef(null);
-  const isTypingActiveRef = useRef(false);
-  const lastTypingSentAtRef = useRef(0);
-  const dragDepthRef = useRef(0);
-  const prevConversationIdRef = useRef(null);
-  const prevLastMessageIdRef = useRef(null);
-
-  // Revoke object URL when pending attachment changes or unmounts
-  useEffect(() => {
-    const previewUrl = pendingAttachment?.previewUrl;
-    return () => {
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
-    };
-  }, [pendingAttachment]);
-
-  // Open/close native <dialog> lightbox cleanly
+function useNativeDialog(dialogRef, isOpen) {
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return undefined;
 
-    if (lightboxImage) {
+    if (isOpen) {
       if (!dialog.open) {
         dialog.showModal();
       }
@@ -140,7 +77,80 @@ export function ChatWindow({
     }
 
     return undefined;
-  }, [lightboxImage]);
+  }, [dialogRef, isOpen]);
+}
+
+export function ChatWindow({
+  conversation,
+  currentUser,
+  messages,
+  initialUnreadCount = 0,
+  hasMore,
+  isLoadingMessages,
+  isLoadingOlder,
+  typingUserNames = [],
+  onLoadOlder,
+  onSendMessage,
+  onDeleteMessage,
+  onRetryMessage,
+  onTypingChange,
+  onOpenGroupInfo,
+  onBack,
+}) {
+  const [draft, setDraft] = useState('');
+  const [sendError, setSendError] = useState('');
+  const [pendingAttachment, setPendingAttachment] = useState(null);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [isUploading, setIsUploading] = useState(false);
+  const [isDraggingOver, setIsDraggingOver] = useState(false);
+  const [lightboxImage, setLightboxImage] = useState(null);
+  const [deleteCandidate, setDeleteCandidate] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+
+  const isGroup = Boolean(conversation?.is_group);
+  const otherUser = conversation?.other_user;
+  const otherLastReadDate = parseServerDate(conversation?.other_last_read_at);
+  const isOtherTyping = typingUserNames.length > 0;
+  const onlineMemberCount = isGroup
+    ? (conversation?.members || []).filter((m) => m.is_online).length
+    : 0;
+
+  const typingText =
+    typingUserNames.length === 1
+      ? `${typingUserNames[0]} is typing…`
+      : typingUserNames.length === 2
+        ? `${typingUserNames[0]} and ${typingUserNames[1]} are typing…`
+        : typingUserNames.length > 2
+          ? `${typingUserNames.length} people are typing…`
+          : '';
+
+  useMinuteTick(!isGroup && !otherUser?.is_online);
+
+  const formRef = useRef(null);
+  const textareaRef = useRef(null);
+  const fileInputRef = useRef(null);
+  const dialogRef = useRef(null);
+  const deleteDialogRef = useRef(null);
+  const scrollContainerRef = useRef(null);
+  const bottomAnchorRef = useRef(null);
+  const typingStopTimerRef = useRef(null);
+  const isTypingActiveRef = useRef(false);
+  const lastTypingSentAtRef = useRef(0);
+  const dragDepthRef = useRef(0);
+  const prevConversationIdRef = useRef(null);
+  const prevLastMessageIdRef = useRef(null);
+
+  // Revoke object URL when pending attachment changes or unmounts
+  useEffect(() => {
+    const previewUrl = pendingAttachment?.previewUrl;
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  }, [pendingAttachment]);
+
+  useNativeDialog(dialogRef, Boolean(lightboxImage));
+  useNativeDialog(deleteDialogRef, Boolean(deleteCandidate));
 
   useEffect(() => {
     setDraft('');
@@ -149,6 +159,9 @@ export function ChatWindow({
     setUploadProgress(0);
     setIsUploading(false);
     setLightboxImage(null);
+    setDeleteCandidate(null);
+    setIsDeleting(false);
+    setDeleteError('');
     if (isTypingActiveRef.current) {
       isTypingActiveRef.current = false;
       lastTypingSentAtRef.current = 0;
@@ -281,6 +294,30 @@ export function ChatWindow({
     setIsDraggingOver(false);
     const file = event.dataTransfer?.files?.[0];
     handleSelectFile(file);
+  }
+
+  function handleRequestDelete(message) {
+    if (!onDeleteMessage || !message) return;
+    if (message.failed) {
+      onDeleteMessage(message);
+      return;
+    }
+    setDeleteError('');
+    setDeleteCandidate(message);
+  }
+
+  async function handleConfirmDelete() {
+    if (!deleteCandidate || !onDeleteMessage || isDeleting) return;
+    setDeleteError('');
+    setIsDeleting(true);
+    try {
+      await onDeleteMessage(deleteCandidate);
+      setDeleteCandidate(null);
+    } catch (err) {
+      setDeleteError(err.message || 'Could not delete message.');
+    } finally {
+      setIsDeleting(false);
+    }
   }
 
   function handleDraftChange(event) {
@@ -613,7 +650,7 @@ export function ChatWindow({
                       </span>
                     </div>
                   ) : (
-                    <div className={`flex flex-col ${isOwn ? 'items-end' : 'items-start'}`}>
+                    <div className={`group flex flex-col ${isOwn ? 'items-end' : 'items-start'}`}>
                       {showGroupSender && (
                         <div className="mb-1 flex items-center gap-1.5 px-1">
                           <span className="text-xs font-medium text-indigo-600 dark:text-indigo-300">
@@ -621,15 +658,30 @@ export function ChatWindow({
                           </span>
                         </div>
                       )}
-                      <div
-                      className={`max-w-[88%] sm:max-w-[72%] rounded-2xl px-3.5 py-2.5 shadow-sm ${
-                        isOwn
-                          ? message.failed
-                            ? 'rounded-br-md border border-rose-300 bg-rose-50 text-rose-900 dark:border-rose-500/60 dark:bg-rose-950/70 dark:text-rose-100'
-                            : 'rounded-br-md bg-indigo-600 text-white'
-                          : 'rounded-bl-md border border-slate-200 bg-white text-slate-900 dark:border-slate-800 dark:bg-slate-800/90 dark:text-slate-100'
-                      } ${message.pending ? 'opacity-75' : ''}`}
-                    >
+                      <div className="flex max-w-[88%] sm:max-w-[72%] items-end gap-1.5">
+                        {isOwn && !message.pending && onDeleteMessage && (
+                          <button
+                            type="button"
+                            onClick={() => handleRequestDelete(message)}
+                            aria-label={
+                              message.failed ? 'Discard failed message' : 'Delete message'
+                            }
+                            title={message.failed ? 'Remove failed message' : 'Delete message'}
+                            className="touch-hit-area mb-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 opacity-75 transition-opacity hover:bg-rose-100 hover:text-rose-600 focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-rose-500 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 dark:text-slate-500 dark:hover:bg-rose-500/15 dark:hover:text-rose-300"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                        )}
+
+                        <div
+                          className={`min-w-0 flex-1 rounded-2xl px-3.5 py-2.5 shadow-sm ${
+                            isOwn
+                              ? message.failed
+                                ? 'rounded-br-md border border-rose-300 bg-rose-50 text-rose-900 dark:border-rose-500/60 dark:bg-rose-950/70 dark:text-rose-100'
+                                : 'rounded-br-md bg-indigo-600 text-white'
+                              : 'rounded-bl-md border border-slate-200 bg-white text-slate-900 dark:border-slate-800 dark:bg-slate-800/90 dark:text-slate-100'
+                          } ${message.pending ? 'opacity-75' : ''}`}
+                        >
                       {isImageAttachment && (
                         <button
                           type="button"
@@ -754,7 +806,8 @@ export function ChatWindow({
                           </>
                         )}
                       </div>
-                    </div>
+                        </div>
+                      </div>
 
                     {isOwn && isLatestMessage && !message.failed && (
                       <span
@@ -961,6 +1014,84 @@ export function ChatWindow({
               alt={lightboxImage.name}
               className="max-h-[72dvh] w-auto max-w-full mx-auto rounded-xl object-contain"
             />
+          </div>
+        )}
+      </dialog>
+
+      {/* Native <dialog> Delete Message Confirmation */}
+      <dialog
+        ref={deleteDialogRef}
+        {...{ closedby: 'any' }}
+        onClose={() => {
+          if (!isDeleting) {
+            setDeleteCandidate(null);
+            setDeleteError('');
+          }
+        }}
+        aria-labelledby="delete-message-title"
+        className="m-auto w-[calc(100%-1.5rem)] sm:w-full max-w-sm overflow-hidden rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-2xl dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+      >
+        {deleteCandidate && (
+          <div className="p-5 space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:text-rose-300">
+                <Trash2 className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <div className="min-w-0">
+                <h2
+                  id="delete-message-title"
+                  className="text-base font-semibold text-slate-900 dark:text-white"
+                >
+                  Delete message?
+                </h2>
+                <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
+                  This will permanently remove this message for everyone in the conversation.
+                </p>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-300">
+              <p className="line-clamp-3 [overflow-wrap:anywhere]">
+                {deleteCandidate.content ||
+                  (deleteCandidate.message_type === 'image'
+                    ? `Photo: ${deleteCandidate.attachment_name || 'Image'}`
+                    : deleteCandidate.attachment_name || 'Attachment')}
+              </p>
+            </div>
+
+            {deleteError && (
+              <p
+                role="alert"
+                className="flex items-center gap-1.5 text-xs text-rose-600 dark:text-rose-400"
+              >
+                <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>{deleteError}</span>
+              </p>
+            )}
+
+            <div className="flex items-center justify-end gap-2.5 pt-1">
+              <button
+                type="button"
+                autoFocus
+                disabled={isDeleting}
+                onClick={() => {
+                  setDeleteCandidate(null);
+                  setDeleteError('');
+                }}
+                className="inline-flex min-h-11 sm:min-h-10 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:bg-slate-800"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={handleConfirmDelete}
+                className="inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-rose-600/20 hover:bg-rose-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-rose-400 disabled:opacity-60"
+              >
+                {isDeleting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                <span>{isDeleting ? 'Deleting…' : 'Delete'}</span>
+              </button>
+            </div>
           </div>
         )}
       </dialog>

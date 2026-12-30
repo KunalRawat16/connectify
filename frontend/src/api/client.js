@@ -192,6 +192,11 @@ export const conversationsApi = {
     apiRequest(`/api/conversations/${conversationId}/read`, {
       method: 'POST',
     }),
+
+  deleteMessage: (conversationId, messageId) =>
+    apiRequest(`/api/conversations/${conversationId}/messages/${messageId}`, {
+      method: 'DELETE',
+    }),
 };
 
 export const uploadsApi = {
