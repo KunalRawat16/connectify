@@ -13,6 +13,7 @@ from app.services.security import (
     InvalidTokenError,
     create_access_token,
     hash_password,
+    verify_google_access_token,
     verify_google_id_token,
     verify_password,
 )
@@ -121,10 +122,19 @@ def authenticate_user(db: Session, payload: LoginRequest) -> AuthResponse:
     return _build_auth_response(user)
 
 
-def authenticate_with_google(db: Session, credential: str) -> AuthResponse:
-    """Verify a Google ID token, provision or link the user account, and return a JWT."""
+def authenticate_with_google(
+    db: Session,
+    credential: str | None = None,
+    access_token: str | None = None,
+) -> AuthResponse:
+    """Verify a Google ID token or OAuth2 access token, provision/link the user, and return a JWT."""
     try:
-        id_info = verify_google_id_token(credential)
+        if credential:
+            id_info = verify_google_id_token(credential)
+        elif access_token:
+            id_info = verify_google_access_token(access_token)
+        else:
+            raise InvalidTokenError("Missing Google authentication credential.")
     except InvalidTokenError as exc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

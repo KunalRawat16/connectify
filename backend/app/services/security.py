@@ -3,6 +3,7 @@ from typing import Any
 
 import bcrypt
 import jwt
+import requests
 from google.auth.transport import requests as google_requests
 from google.oauth2 import id_token as google_id_token
 
@@ -81,3 +82,47 @@ def verify_google_id_token(credential: str) -> dict[str, Any]:
         raise InvalidTokenError("Google token is missing required user claims.")
 
     return id_info
+
+
+def verify_google_access_token(access_token: str) -> dict[str, Any]:
+    """Verify a Google OAuth2 access token against GOOGLE_CLIENT_ID and fetch verified userinfo."""
+    if not settings.GOOGLE_CLIENT_ID:
+        raise InvalidTokenError("Google Sign-In is not configured on the server.")
+
+    try:
+        tokeninfo_resp = requests.get(
+            "https://oauth2.googleapis.com/tokeninfo",
+            params={"access_token": access_token},
+            timeout=10,
+        )
+    except requests.RequestException as exc:
+        raise InvalidTokenError("Unable to reach Google to verify your session.") from exc
+
+    if tokeninfo_resp.status_code != 200:
+        raise InvalidTokenError("Invalid or expired Google access token.")
+
+    token_info = tokeninfo_resp.json()
+    audience = token_info.get("aud") or token_info.get("azp")
+    if audience != settings.GOOGLE_CLIENT_ID:
+        raise InvalidTokenError("Google access token was not issued for this application.")
+
+    try:
+        userinfo_resp = requests.get(
+            "https://www.googleapis.com/oauth2/v3/userinfo",
+            headers={"Authorization": f"Bearer {access_token}"},
+            timeout=10,
+        )
+    except requests.RequestException as exc:
+        raise InvalidTokenError("Unable to fetch Google account profile.") from exc
+
+    if userinfo_resp.status_code != 200:
+        raise InvalidTokenError("Could not retrieve Google account profile.")
+
+    user_info = userinfo_resp.json()
+    if not user_info.get("email_verified"):
+        raise InvalidTokenError("Google account email is not verified.")
+
+    if not user_info.get("sub") or not user_info.get("email"):
+        raise InvalidTokenError("Google profile is missing required user claims.")
+
+    return user_info

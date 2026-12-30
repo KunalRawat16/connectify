@@ -36,8 +36,12 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)) -> AuthResponse:
 
 @router.post("/google", response_model=AuthResponse)
 def google_login(payload: GoogleAuthRequest, db: Session = Depends(get_db)) -> AuthResponse:
-    """Authenticate or register a user using a verified Google Identity Services ID token."""
-    return authenticate_with_google(db, payload.credential)
+    """Authenticate or register a user using a verified Google ID token or access token."""
+    return authenticate_with_google(
+        db,
+        credential=payload.credential,
+        access_token=payload.access_token,
+    )
 
 
 @router.get("/me", response_model=UserResponse)

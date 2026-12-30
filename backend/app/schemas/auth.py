@@ -2,7 +2,7 @@ import re
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 
 USERNAME_PATTERN = re.compile(r"^[a-zA-Z0-9_.-]{3,30}$")
 PASSWORD_UPPER_PATTERN = re.compile(r"[A-Z]")
@@ -75,9 +75,16 @@ class LoginRequest(BaseModel):
 
 
 class GoogleAuthRequest(BaseModel):
-    """Payload carrying Google Identity Services ID token credential."""
+    """Payload carrying either a Google ID token credential or an OAuth2 access token."""
 
-    credential: str = Field(..., min_length=10)
+    credential: str | None = Field(default=None, min_length=10)
+    access_token: str | None = Field(default=None, min_length=10)
+
+    @model_validator(mode="after")
+    def validate_token_present(self) -> "GoogleAuthRequest":
+        if not self.credential and not self.access_token:
+            raise ValueError("Either credential or access_token must be provided.")
+        return self
 
 
 class UserResponse(BaseModel):

@@ -96,10 +96,10 @@ export const authApi = {
   login: (payload) =>
     apiRequest('/api/auth/login', { method: 'POST', body: payload, token: null }),
 
-  googleLogin: (credential) =>
+  googleLogin: (payload) =>
     apiRequest('/api/auth/google', {
       method: 'POST',
-      body: { credential },
+      body: typeof payload === 'string' ? { credential: payload } : payload,
       token: null,
     }),
 
