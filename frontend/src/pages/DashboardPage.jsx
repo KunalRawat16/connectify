@@ -17,6 +17,7 @@ import { conversationsApi } from '../api/client';
 import { ChatWindow } from '../components/ChatWindow';
 import { CreateGroupModal } from '../components/CreateGroupModal';
 import { GroupInfoModal } from '../components/GroupInfoModal';
+import { ThemeToggle } from '../components/ThemeToggle';
 import { UserAvatar } from '../components/UserAvatar';
 import { UserDirectory } from '../components/UserDirectory';
 import { useAuth } from '../context/AuthContext';
@@ -660,21 +661,23 @@ export function DashboardPage() {
   );
 
   return (
-    <div className="flex h-screen flex-col bg-slate-950 text-slate-100">
+    <div className="flex h-screen flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       {/* Top Navbar */}
-      <header className="shrink-0 border-b border-slate-800 bg-slate-900/90 backdrop-blur">
+      <header className="shrink-0 border-b border-slate-200 bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-900/90">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 shadow-lg shadow-indigo-600/20">
               <MessageSquare className="h-5 w-5 text-white" aria-hidden="true" />
             </div>
-            <span className="text-lg font-bold tracking-tight text-white">Connectify</span>
+            <span className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
+              Connectify
+            </span>
 
             <span
               className={`hidden sm:inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${
                 wsStatus === 'connected'
-                  ? 'bg-emerald-500/15 text-emerald-300'
-                  : 'bg-amber-500/15 text-amber-300'
+                  ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300'
+                  : 'bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300'
               }`}
             >
               {wsStatus === 'connected' ? (
@@ -695,9 +698,11 @@ export function DashboardPage() {
           </div>
 
           <div className="flex items-center gap-2.5">
+            <ThemeToggle />
+
             <Link
               to="/profile"
-              className="inline-flex min-h-10 items-center gap-2.5 rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-sm font-medium text-slate-200 hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 transition-colors"
+              className="inline-flex min-h-10 items-center gap-2.5 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:bg-slate-800 transition-colors"
             >
               <UserAvatar
                 displayName={user?.display_name}
@@ -714,7 +719,7 @@ export function DashboardPage() {
             <button
               type="button"
               onClick={logout}
-              className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2 text-sm font-medium text-slate-200 hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 transition-colors"
+              className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:bg-slate-800 transition-colors"
             >
               <LogOut className="h-4 w-4" aria-hidden="true" />
               <span className="hidden sm:inline">Sign out</span>
@@ -725,21 +730,21 @@ export function DashboardPage() {
 
       {/* Main Split-Pane Chat Workspace */}
       <div className="mx-auto flex w-full max-w-7xl flex-1 min-h-0 overflow-hidden sm:px-6 sm:py-4">
-        <div className="flex flex-1 min-h-0 overflow-hidden sm:rounded-2xl sm:border sm:border-slate-800 bg-slate-900/60 shadow-2xl">
+        <div className="flex flex-1 min-h-0 overflow-hidden sm:rounded-2xl sm:border sm:border-slate-200 bg-white shadow-xl shadow-slate-200/70 dark:sm:border-slate-800 dark:bg-slate-900/60 dark:shadow-2xl dark:shadow-black/40">
           {/* Left Sidebar (Chats & People Search) */}
           <aside
             className={`${
               activeConversation ? 'hidden lg:flex' : 'flex'
-            } w-full lg:w-[360px] shrink-0 flex-col border-r border-slate-800 bg-slate-900/90`}
+            } w-full lg:w-[360px] shrink-0 flex-col border-r border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900/90`}
           >
-            <div className="grid grid-cols-2 gap-1 border-b border-slate-800 p-2">
+            <div className="grid grid-cols-2 gap-1 border-b border-slate-200 p-2 dark:border-slate-800">
               <button
                 type="button"
                 onClick={() => setSidebarTab('chats')}
                 className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 ${
                   sidebarTab === 'chats'
                     ? 'bg-indigo-600 text-white shadow'
-                    : 'text-slate-400 hover:bg-slate-800/70 hover:text-slate-200'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-slate-200'
                 }`}
               >
                 <MessageSquare className="h-4 w-4" aria-hidden="true" />
@@ -757,7 +762,7 @@ export function DashboardPage() {
                 className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 ${
                   sidebarTab === 'people'
                     ? 'bg-indigo-600 text-white shadow'
-                    : 'text-slate-400 hover:bg-slate-800/70 hover:text-slate-200'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-slate-200'
                 }`}
               >
                 <Users className="h-4 w-4" aria-hidden="true" />
@@ -767,14 +772,14 @@ export function DashboardPage() {
 
             {sidebarTab === 'chats' ? (
               <div className="flex flex-1 flex-col min-h-0">
-                <div className="flex items-center justify-between border-b border-slate-800/80 px-3 py-2">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                <div className="flex items-center justify-between border-b border-slate-200/80 px-3 py-2 dark:border-slate-800/80">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
                     Conversations
                   </span>
                   <button
                     type="button"
                     onClick={() => setIsCreateGroupOpen(true)}
-                    className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-indigo-600/20 px-2.5 py-1 text-xs font-semibold text-indigo-300 hover:bg-indigo-600/35 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 transition-colors"
+                    className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-indigo-100 px-2.5 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:bg-indigo-600/20 dark:text-indigo-300 dark:hover:bg-indigo-600/35 transition-colors"
                   >
                     <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>New group</span>
@@ -783,20 +788,23 @@ export function DashboardPage() {
 
                 <div className="flex-1 overflow-y-auto p-2.5 space-y-1">
                 {isLoadingConversations ? (
-                  <div className="flex items-center justify-center gap-2 py-12 text-sm text-slate-400">
-                    <Loader2 className="h-4 w-4 animate-spin text-indigo-400" aria-hidden="true" />
+                  <div className="flex items-center justify-center gap-2 py-12 text-sm text-slate-600 dark:text-slate-400">
+                    <Loader2
+                      className="h-4 w-4 animate-spin text-indigo-600 dark:text-indigo-400"
+                      aria-hidden="true"
+                    />
                     <span>Loading conversations…</span>
                   </div>
                 ) : conversations.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-slate-800 bg-slate-950/40 px-4 py-10 text-center">
+                  <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-10 text-center dark:border-slate-800 dark:bg-slate-950/40">
                     <MessageSquarePlus
-                      className="mx-auto h-8 w-8 text-indigo-400"
+                      className="mx-auto h-8 w-8 text-indigo-600 dark:text-indigo-400"
                       aria-hidden="true"
                     />
-                    <p className="mt-3 text-sm font-medium text-slate-200">
+                    <p className="mt-3 text-sm font-medium text-slate-800 dark:text-slate-200">
                       No conversations yet
                     </p>
-                    <p className="mt-1 text-xs text-slate-400">
+                    <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
                       Start a 1-on-1 chat or create a group conversation.
                     </p>
                     <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
@@ -811,7 +819,7 @@ export function DashboardPage() {
                       <button
                         type="button"
                         onClick={() => setIsCreateGroupOpen(true)}
-                        className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-400"
+                        className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                       >
                         <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>New group</span>
@@ -859,12 +867,12 @@ export function DashboardPage() {
                         }
                         className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 ${
                           isActive
-                            ? 'bg-indigo-600/20 ring-1 ring-indigo-500/40'
-                            : 'hover:bg-slate-800/60'
+                            ? 'bg-indigo-50 ring-1 ring-indigo-500/40 dark:bg-indigo-600/20'
+                            : 'hover:bg-slate-100 dark:hover:bg-slate-800/60'
                         }`}
                       >
                         {isGroup ? (
-                          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-indigo-600/20 text-indigo-300 ring-2 ring-indigo-500/35">
+                          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700 ring-2 ring-indigo-500/30 dark:bg-indigo-600/20 dark:text-indigo-300 dark:ring-indigo-500/35">
                             <Users className="h-5 w-5" aria-hidden="true" />
                           </div>
                         ) : (
@@ -881,11 +889,11 @@ export function DashboardPage() {
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex min-w-0 items-center gap-1.5">
-                              <p className="truncate text-sm font-semibold text-white">
+                              <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">
                                 {title}
                               </p>
                               {isGroup ? (
-                                <span className="shrink-0 rounded-full bg-indigo-500/15 px-1.5 py-0.5 text-[10px] font-medium text-indigo-300">
+                                <span className="shrink-0 rounded-full bg-indigo-100 px-1.5 py-0.5 text-[10px] font-medium text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">
                                   {conv.member_count || (conv.members || []).length}
                                 </span>
                               ) : (
@@ -898,8 +906,8 @@ export function DashboardPage() {
                                   }
                                   className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-medium ${
                                     other?.is_online
-                                      ? 'bg-emerald-500/15 text-emerald-300'
-                                      : 'bg-slate-800 text-slate-400'
+                                      ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300'
+                                      : 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-400'
                                   }`}
                                 >
                                   {other?.is_online ? 'Online' : 'Offline'}
@@ -913,8 +921,8 @@ export function DashboardPage() {
                               title={formatExactDateTime(lastMsg?.created_at || conv.updated_at)}
                               className={`shrink-0 text-[11px] ${
                                 conv.unread_count > 0
-                                  ? 'font-semibold text-indigo-400'
-                                  : 'text-slate-400'
+                                  ? 'font-semibold text-indigo-600 dark:text-indigo-400'
+                                  : 'text-slate-500 dark:text-slate-400'
                               }`}
                             >
                               {formatSidebarTime(lastMsg?.created_at || conv.updated_at)}
@@ -925,12 +933,12 @@ export function DashboardPage() {
                             <p
                               className={`flex min-w-0 items-center gap-1 truncate text-xs ${
                                 conv.unread_count > 0
-                                  ? 'font-medium text-slate-200'
-                                  : 'text-slate-400'
+                                  ? 'font-medium text-slate-900 dark:text-slate-200'
+                                  : 'text-slate-600 dark:text-slate-400'
                               }`}
                             >
                               {isTyping ? (
-                                <span className="font-medium text-indigo-400">
+                                <span className="font-medium text-indigo-600 dark:text-indigo-400">
                                   {isGroup ? `${typingNames[0]} is typing…` : 'typing…'}
                                 </span>
                               ) : lastMsg ? (
@@ -948,17 +956,17 @@ export function DashboardPage() {
                                     >
                                       {isLastSeen ? (
                                         <CheckCheck
-                                          className="h-3.5 w-3.5 text-sky-400"
+                                          className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400"
                                           aria-hidden="true"
                                         />
                                       ) : isLastDelivered ? (
                                         <CheckCheck
-                                          className="h-3.5 w-3.5 text-slate-400"
+                                          className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400"
                                           aria-hidden="true"
                                         />
                                       ) : (
                                         <Check
-                                          className="h-3.5 w-3.5 text-slate-400"
+                                          className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400"
                                           aria-hidden="true"
                                         />
                                       )}
@@ -1030,14 +1038,17 @@ export function DashboardPage() {
                 onBack={() => setActiveConversationId(null)}
               />
             ) : (
-              <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
-                <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-600/15 ring-1 ring-indigo-500/30">
-                  <MessageSquare className="h-8 w-8 text-indigo-400" aria-hidden="true" />
+              <div className="flex flex-1 flex-col items-center justify-center bg-slate-50/60 px-6 text-center dark:bg-transparent">
+                <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-100 ring-1 ring-indigo-500/30 dark:bg-indigo-600/15">
+                  <MessageSquare
+                    className="h-8 w-8 text-indigo-600 dark:text-indigo-400"
+                    aria-hidden="true"
+                  />
                 </div>
-                <h1 className="mt-4 text-xl font-semibold text-white">
+                <h1 className="mt-4 text-xl font-semibold text-slate-900 dark:text-white">
                   Your Connectify conversations
                 </h1>
-                <p className="mt-1.5 max-w-sm text-sm text-slate-400">
+                <p className="mt-1.5 max-w-sm text-sm text-slate-600 dark:text-slate-400">
                   Select an existing conversation on the left, find a person for 1-on-1 chat, or
                   start a group conversation.
                 </p>
@@ -1053,7 +1064,7 @@ export function DashboardPage() {
                   <button
                     type="button"
                     onClick={() => setIsCreateGroupOpen(true)}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-700 bg-slate-800/90 px-5 py-2.5 text-sm font-semibold text-slate-100 hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-400"
+                    className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-400 dark:border-slate-700 dark:bg-slate-800/90 dark:text-slate-100 dark:hover:bg-slate-800"
                   >
                     <Plus className="h-4 w-4" aria-hidden="true" />
                     <span>Create group</span>
@@ -1100,16 +1111,16 @@ export function DashboardPage() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-5 right-5 z-50 flex max-w-sm items-start gap-3 rounded-2xl border border-indigo-500/40 bg-slate-900/95 p-4 shadow-2xl backdrop-blur"
+          className="fixed bottom-5 right-5 z-50 flex max-w-sm items-start gap-3 rounded-2xl border border-indigo-200 bg-white/95 p-4 shadow-2xl backdrop-blur dark:border-indigo-500/40 dark:bg-slate-900/95"
         >
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-600/20 text-indigo-300">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700 dark:bg-indigo-600/20 dark:text-indigo-300">
             <MessageSquare className="h-4 w-4" aria-hidden="true" />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold text-white">
+            <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">
               {toastNotification.senderName}
             </p>
-            <p className="mt-0.5 line-clamp-2 text-xs text-slate-300">
+            <p className="mt-0.5 line-clamp-2 text-xs text-slate-600 dark:text-slate-300">
               {toastNotification.content}
             </p>
             <button
@@ -1119,7 +1130,7 @@ export function DashboardPage() {
                 setSidebarTab('chats');
                 setToastNotification(null);
               }}
-              className="mt-2 text-xs font-semibold text-indigo-400 hover:text-indigo-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 rounded"
+              className="mt-2 text-xs font-semibold text-indigo-600 hover:text-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 rounded dark:text-indigo-400 dark:hover:text-indigo-300"
             >
               Open chat
             </button>
@@ -1128,7 +1139,7 @@ export function DashboardPage() {
             type="button"
             onClick={() => setToastNotification(null)}
             aria-label="Dismiss notification"
-            className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-slate-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500"
+            className="rounded-lg p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>

@@ -2,6 +2,95 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --brand-accent-light: #4f46e5;
+  --brand-accent-dark: #818cf8;
+  --accent-color: var(--brand-accent-light);
+
+  --scrollbar-track-light: #e2e8f0;
+  --scrollbar-track-dark: #0f172a;
+  --scrollbar-thumb-light: #64748b;
+  --scrollbar-thumb-dark: #475569;
+  --scrollbar-track: var(--scrollbar-track-light);
+  --scrollbar-thumb: var(--scrollbar-thumb-light);
+
+  --dialog-backdrop-light: rgba(15, 23, 42, 0.45);
+  --dialog-backdrop-dark: rgba(2, 6, 23, 0.85);
+  --dialog-backdrop: var(--dialog-backdrop-light);
+
+  --validation-invalid-light: #dc2626;
+  --validation-invalid-dark: #f87171;
+  --validation-invalid: var(--validation-invalid-light);
+
+  --validation-valid-light: #059669;
+  --validation-valid-dark: #34d399;
+  --validation-valid: var(--validation-valid-light);
+
+  /* Adapt native UI (scrollbars, form controls, canvas) to system or explicit override */
+  color-scheme: light dark;
+
+  @media (prefers-color-scheme: dark) {
+    --accent-color: var(--brand-accent-dark);
+    --scrollbar-track: var(--scrollbar-track-dark);
+    --scrollbar-thumb: var(--scrollbar-thumb-dark);
+    --dialog-backdrop: var(--dialog-backdrop-dark);
+    --validation-invalid: var(--validation-invalid-dark);
+    --validation-valid: var(--validation-valid-dark);
+  }
+
+  &:has(> head > meta[name='color-scheme'][content='dark']) {
+    color-scheme: dark;
+    --accent-color: var(--brand-accent-dark);
+    --scrollbar-track: var(--scrollbar-track-dark);
+    --scrollbar-thumb: var(--scrollbar-thumb-dark);
+    --dialog-backdrop: var(--dialog-backdrop-dark);
+    --validation-invalid: var(--validation-invalid-dark);
+    --validation-valid: var(--validation-valid-dark);
+  }
+
+  &:has(> head > meta[name='color-scheme'][content='light']) {
+    color-scheme: light;
+    --accent-color: var(--brand-accent-light);
+    --scrollbar-track: var(--scrollbar-track-light);
+    --scrollbar-thumb: var(--scrollbar-thumb-light);
+    --dialog-backdrop: var(--dialog-backdrop-light);
+    --validation-invalid: var(--validation-invalid-light);
+    --validation-valid: var(--validation-valid-light);
+  }
+
+  @supports (color: light-dark(white, black)) {
+    --accent-color: light-dark(var(--brand-accent-light), var(--brand-accent-dark));
+    --scrollbar-track: light-dark(var(--scrollbar-track-light), var(--scrollbar-track-dark));
+    --scrollbar-thumb: light-dark(var(--scrollbar-thumb-light), var(--scrollbar-thumb-dark));
+    --dialog-backdrop: light-dark(var(--dialog-backdrop-light), var(--dialog-backdrop-dark));
+    --validation-invalid: light-dark(
+      var(--validation-invalid-light),
+      var(--validation-invalid-dark)
+    );
+    --validation-valid: light-dark(var(--validation-valid-light), var(--validation-valid-dark));
+  }
+
+  accent-color: var(--accent-color);
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+/* Legacy fallback for browsers without standard scrollbar-color support */
+@supports not (scrollbar-color: auto) {
+  *::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 9999px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+}
+
 @layer utilities {
   /* Hides content visually while keeping it accessible to screen readers */
   .visually-hidden:where(:not(:focus-within, :active)) {
@@ -19,15 +108,15 @@
 
 /* Validation feedback only after user interaction or submit attempt */
 .auth-input:is(:user-invalid, .user-invalid-fallback) {
-  border-color: #f87171;
+  border-color: var(--validation-invalid);
 }
 
 .auth-input:is(:user-invalid, .user-invalid-fallback):focus-visible {
-  outline-color: #f87171;
+  outline-color: var(--validation-invalid);
 }
 
 .auth-input:user-valid {
-  border-color: #34d399;
+  border-color: var(--validation-valid);
 }
 
 /* Native modal scroll containment & backdrop styling */
@@ -38,6 +127,6 @@ dialog:modal {
 dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
-  background: rgba(2, 6, 23, 0.85);
+  background: var(--dialog-backdrop);
   backdrop-filter: blur(4px);
 }

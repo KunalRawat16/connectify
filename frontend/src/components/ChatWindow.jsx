@@ -352,33 +352,35 @@ export function ChatWindow({
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      className="relative flex h-full flex-col bg-slate-900/70"
+      className="relative flex h-full flex-col bg-slate-50/70 dark:bg-slate-900/70"
     >
       {/* Drag-and-drop overlay */}
       {isDraggingOver && (
-        <div className="pointer-events-none absolute inset-0 z-30 flex flex-col items-center justify-center gap-2 border-2 border-dashed border-indigo-400 bg-slate-950/85 backdrop-blur-sm">
-          <Upload className="h-10 w-10 text-indigo-400" aria-hidden="true" />
-          <p className="text-sm font-semibold text-white">Drop image or file to attach</p>
-          <p className="text-xs text-slate-400">Maximum size: 10 MB</p>
+        <div className="pointer-events-none absolute inset-0 z-30 flex flex-col items-center justify-center gap-2 border-2 border-dashed border-indigo-500 bg-white/90 backdrop-blur-sm dark:border-indigo-400 dark:bg-slate-950/85">
+          <Upload className="h-10 w-10 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
+          <p className="text-sm font-semibold text-slate-900 dark:text-white">
+            Drop image or file to attach
+          </p>
+          <p className="text-xs text-slate-600 dark:text-slate-400">Maximum size: 10 MB</p>
         </div>
       )}
 
       {/* Chat Header */}
-      <header className="flex items-center justify-between gap-3 border-b border-slate-800 bg-slate-900/90 px-4 py-3.5 sm:px-5">
+      <header className="flex items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 py-3.5 sm:px-5 dark:border-slate-800 dark:bg-slate-900/90">
         <div className="flex items-center gap-3 min-w-0">
           {onBack && (
             <button
               type="button"
               onClick={onBack}
               aria-label="Back to conversations"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-700 bg-slate-800/80 text-slate-200 hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 lg:hidden"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 lg:hidden dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:bg-slate-800"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             </button>
           )}
 
           {isGroup ? (
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-600/25 text-indigo-300 ring-2 ring-indigo-500/35">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700 ring-2 ring-indigo-500/30 dark:bg-indigo-600/25 dark:text-indigo-300 dark:ring-indigo-500/35">
               <Users className="h-5 w-5" aria-hidden="true" />
             </div>
           ) : (
@@ -394,26 +396,28 @@ export function ChatWindow({
 
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h2 className="truncate text-base font-semibold text-white">
+              <h2 className="truncate text-base font-semibold text-slate-900 dark:text-white">
                 {isGroup
                   ? conversation?.name || 'Group Chat'
                   : otherUser?.display_name || 'Direct Chat'}
               </h2>
               {isGroup ? (
-                <span className="inline-flex shrink-0 items-center rounded-full bg-indigo-500/15 px-2 py-0.5 text-[11px] font-medium text-indigo-300">
+                <span className="inline-flex shrink-0 items-center rounded-full bg-indigo-100 px-2 py-0.5 text-[11px] font-medium text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">
                   {conversation?.member_count || (conversation?.members || []).length} members
                 </span>
               ) : (
                 <span
                   className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium ${
                     otherUser?.is_online
-                      ? 'bg-emerald-500/15 text-emerald-300'
-                      : 'bg-slate-800 text-slate-400'
+                      ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300'
+                      : 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-400'
                   }`}
                 >
                   <span
                     className={`h-1.5 w-1.5 rounded-full ${
-                      otherUser?.is_online ? 'bg-emerald-400' : 'bg-slate-500'
+                      otherUser?.is_online
+                        ? 'bg-emerald-600 dark:bg-emerald-400'
+                        : 'bg-slate-500'
                     }`}
                     aria-hidden="true"
                   />
@@ -421,9 +425,9 @@ export function ChatWindow({
                 </span>
               )}
             </div>
-            <p className="truncate text-xs text-slate-400">
+            <p className="truncate text-xs text-slate-600 dark:text-slate-400">
               {isOtherTyping ? (
-                <span className="font-medium text-indigo-400">
+                <span className="font-medium text-indigo-600 dark:text-indigo-400">
                   {isGroup ? typingText : 'typing…'}
                 </span>
               ) : isGroup ? (
@@ -444,9 +448,9 @@ export function ChatWindow({
             type="button"
             onClick={onOpenGroupInfo}
             aria-label="Open group members and settings"
-            className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 transition-colors"
+            className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:bg-slate-800 transition-colors"
           >
-            <Users className="h-4 w-4 text-indigo-400" aria-hidden="true" />
+            <Users className="h-4 w-4 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
             <span className="hidden sm:inline">Members</span>
           </button>
         )}
@@ -463,7 +467,7 @@ export function ChatWindow({
               type="button"
               onClick={onLoadOlder}
               disabled={isLoadingOlder}
-              className="inline-flex items-center gap-2 rounded-full border border-slate-700 bg-slate-800/80 px-3.5 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300 dark:hover:bg-slate-800"
             >
               {isLoadingOlder && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
               <span>{isLoadingOlder ? 'Loading…' : 'Load older messages'}</span>
@@ -472,14 +476,17 @@ export function ChatWindow({
         )}
 
         {isLoadingMessages ? (
-          <div className="flex h-full items-center justify-center gap-2 py-12 text-sm text-slate-400">
-            <Loader2 className="h-5 w-5 animate-spin text-indigo-400" aria-hidden="true" />
+          <div className="flex h-full items-center justify-center gap-2 py-12 text-sm text-slate-600 dark:text-slate-400">
+            <Loader2
+              className="h-5 w-5 animate-spin text-indigo-600 dark:text-indigo-400"
+              aria-hidden="true"
+            />
             <span>Loading conversation…</span>
           </div>
         ) : messages.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center py-12 text-center">
             {isGroup ? (
-              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-600/20 text-indigo-300 ring-2 ring-indigo-500/35">
+              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700 ring-2 ring-indigo-500/30 dark:bg-indigo-600/20 dark:text-indigo-300 dark:ring-indigo-500/35">
                 <Users className="h-8 w-8" aria-hidden="true" />
               </div>
             ) : (
@@ -492,10 +499,10 @@ export function ChatWindow({
                 showStatus
               />
             )}
-            <p className="mt-3 text-sm font-medium text-slate-200">
+            <p className="mt-3 text-sm font-medium text-slate-800 dark:text-slate-200">
               Start chatting {isGroup ? `in ${conversation?.name}` : `with ${otherUser?.display_name}`}
             </p>
-            <p className="mt-1 max-w-xs text-xs text-slate-400">
+            <p className="mt-1 max-w-xs text-xs text-slate-600 dark:text-slate-400">
               Send messages, drag &amp; drop images or files, or paste a screenshot below.
             </p>
           </div>
@@ -566,29 +573,29 @@ export function ChatWindow({
                 <div key={message.id}>
                   {showDayDivider && dayLabel && (
                     <div className="my-3 flex items-center gap-3" role="separator">
-                      <div className="h-px flex-1 bg-slate-800" />
-                      <span className="rounded-full border border-slate-800 bg-slate-900 px-3 py-0.5 text-[11px] font-medium text-slate-400">
+                      <div className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
+                      <span className="rounded-full border border-slate-200 bg-white px-3 py-0.5 text-[11px] font-medium text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
                         {dayLabel}
                       </span>
-                      <div className="h-px flex-1 bg-slate-800" />
+                      <div className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
                     </div>
                   )}
 
                   {showUnreadDivider && (
                     <div className="my-3 flex items-center gap-3" role="separator">
-                      <div className="h-px flex-1 bg-indigo-500/40" />
-                      <span className="rounded-full bg-indigo-500/20 px-3 py-0.5 text-[11px] font-semibold text-indigo-300">
+                      <div className="h-px flex-1 bg-indigo-500/35 dark:bg-indigo-500/40" />
+                      <span className="rounded-full bg-indigo-100 px-3 py-0.5 text-[11px] font-semibold text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">
                         {initialUnreadCount === 1
                           ? '1 unread message'
                           : `${initialUnreadCount} unread messages`}
                       </span>
-                      <div className="h-px flex-1 bg-indigo-500/40" />
+                      <div className="h-px flex-1 bg-indigo-500/35 dark:bg-indigo-500/40" />
                     </div>
                   )}
 
                   {isSystem ? (
                     <div className="my-2 flex justify-center">
-                      <span className="rounded-full border border-slate-800 bg-slate-900/80 px-3.5 py-1 text-center text-xs text-slate-400">
+                      <span className="rounded-full border border-slate-200 bg-slate-100 px-3.5 py-1 text-center text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-900/80 dark:text-slate-400">
                         {message.content}
                       </span>
                     </div>
@@ -596,7 +603,7 @@ export function ChatWindow({
                     <div className={`flex flex-col ${isOwn ? 'items-end' : 'items-start'}`}>
                       {showGroupSender && (
                         <div className="mb-1 flex items-center gap-1.5 px-1">
-                          <span className="text-xs font-medium text-indigo-300">
+                          <span className="text-xs font-medium text-indigo-600 dark:text-indigo-300">
                             {message.sender_display_name || message.sender_username || 'Member'}
                           </span>
                         </div>
@@ -605,9 +612,9 @@ export function ChatWindow({
                       className={`max-w-[82%] sm:max-w-[72%] rounded-2xl px-3.5 py-2.5 shadow-sm ${
                         isOwn
                           ? message.failed
-                            ? 'rounded-br-md border border-rose-500/60 bg-rose-950/70 text-rose-100'
+                            ? 'rounded-br-md border border-rose-300 bg-rose-50 text-rose-900 dark:border-rose-500/60 dark:bg-rose-950/70 dark:text-rose-100'
                             : 'rounded-br-md bg-indigo-600 text-white'
-                          : 'rounded-bl-md border border-slate-800 bg-slate-800/90 text-slate-100'
+                          : 'rounded-bl-md border border-slate-200 bg-white text-slate-900 dark:border-slate-800 dark:bg-slate-800/90 dark:text-slate-100'
                       } ${message.pending ? 'opacity-75' : ''}`}
                     >
                       {isImageAttachment && (
@@ -626,7 +633,7 @@ export function ChatWindow({
                             src={resolvedAttachmentUrl}
                             alt={message.attachment_name || 'Shared image'}
                             loading="lazy"
-                            className="max-h-72 w-auto max-w-full rounded-xl object-contain bg-slate-950/40 transition-transform group-hover:scale-[1.01]"
+                            className="max-h-72 w-auto max-w-full rounded-xl object-contain bg-slate-100 dark:bg-slate-950/40 transition-transform group-hover:scale-[1.01]"
                           />
                         </button>
                       )}
@@ -638,12 +645,12 @@ export function ChatWindow({
                           className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-white ${
                             isOwn
                               ? 'border-indigo-400/40 bg-indigo-700/60 hover:bg-indigo-700/80'
-                              : 'border-slate-700 bg-slate-900/80 hover:bg-slate-900'
+                              : 'border-slate-200 bg-slate-50 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900/80 dark:hover:bg-slate-900'
                           }`}
                         >
                           <div
                             className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${
-                              isOwn ? 'bg-indigo-500/50' : 'bg-slate-800'
+                              isOwn ? 'bg-indigo-500/50' : 'bg-slate-200/80 dark:bg-slate-800'
                             }`}
                           >
                             <FileText className="h-5 w-5" aria-hidden="true" />
@@ -655,7 +662,7 @@ export function ChatWindow({
                             {message.attachment_size != null && (
                               <p
                                 className={`text-xs ${
-                                  isOwn ? 'text-indigo-200' : 'text-slate-400'
+                                  isOwn ? 'text-indigo-200' : 'text-slate-600 dark:text-slate-400'
                                 }`}
                               >
                                 {formatFileSize(message.attachment_size)}
@@ -680,9 +687,9 @@ export function ChatWindow({
                         className={`mt-1 flex items-center justify-end gap-1.5 text-[11px] ${
                           isOwn
                             ? message.failed
-                              ? 'text-rose-300'
-                              : 'text-indigo-200'
-                            : 'text-slate-400'
+                              ? 'text-rose-700 dark:text-rose-300'
+                              : 'text-indigo-100 dark:text-indigo-200'
+                            : 'text-slate-500 dark:text-slate-400'
                         }`}
                       >
                         {message.failed ? (
@@ -692,7 +699,7 @@ export function ChatWindow({
                               <button
                                 type="button"
                                 onClick={() => onRetryMessage(message)}
-                                className="inline-flex items-center gap-1 rounded bg-rose-500/20 px-1.5 py-0.5 font-semibold text-rose-200 hover:bg-rose-500/35 focus-visible:outline focus-visible:outline-2 focus-visible:outline-rose-400"
+                                className="inline-flex items-center gap-1 rounded bg-rose-100 px-1.5 py-0.5 font-semibold text-rose-800 hover:bg-rose-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-rose-500 dark:bg-rose-500/20 dark:text-rose-200 dark:hover:bg-rose-500/35 dark:focus-visible:outline-rose-400"
                               >
                                 <RotateCw className="h-3 w-3" aria-hidden="true" />
                                 <span>Retry</span>
@@ -721,7 +728,7 @@ export function ChatWindow({
                                   <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                                 ) : isSeen ? (
                                   <CheckCheck
-                                    className="h-3.5 w-3.5 text-sky-300"
+                                    className="h-3.5 w-3.5 text-sky-200 dark:text-sky-300"
                                     aria-hidden="true"
                                   />
                                 ) : isDelivered ? (
@@ -739,7 +746,9 @@ export function ChatWindow({
                     {isOwn && isLatestMessage && !message.failed && (
                       <span
                         className={`mt-1 px-1 text-[11px] font-medium ${
-                          isSeen ? 'text-sky-400' : 'text-slate-400'
+                          isSeen
+                            ? 'text-sky-600 dark:text-sky-400'
+                            : 'text-slate-600 dark:text-slate-400'
                         }`}
                       >
                         {statusLabel}
@@ -755,17 +764,17 @@ export function ChatWindow({
 
         {isOtherTyping && (
           <div className="flex justify-start" role="status" aria-live="polite">
-            <div className="inline-flex items-center gap-2 rounded-2xl rounded-bl-md border border-slate-800 bg-slate-800/85 px-4 py-3 text-xs text-slate-300 shadow-sm">
+            <div className="inline-flex items-center gap-2 rounded-2xl rounded-bl-md border border-slate-200 bg-white px-4 py-3 text-xs text-slate-700 shadow-sm dark:border-slate-800 dark:bg-slate-800/85 dark:text-slate-300">
               <span className="flex items-center gap-1" aria-hidden="true">
-                <span className="h-2 w-2 rounded-full bg-indigo-400 animate-bounce [animation-delay:-0.3s]" />
-                <span className="h-2 w-2 rounded-full bg-indigo-400 animate-bounce [animation-delay:-0.15s]" />
-                <span className="h-2 w-2 rounded-full bg-indigo-400 animate-bounce" />
+                <span className="h-2 w-2 rounded-full bg-indigo-500 dark:bg-indigo-400 animate-bounce [animation-delay:-0.3s]" />
+                <span className="h-2 w-2 rounded-full bg-indigo-500 dark:bg-indigo-400 animate-bounce [animation-delay:-0.15s]" />
+                <span className="h-2 w-2 rounded-full bg-indigo-500 dark:bg-indigo-400 animate-bounce" />
               </span>
               <span className="visually-hidden">
                 {typingText || `${otherUser?.display_name || 'User'} is typing`}
               </span>
               {isGroup && (
-                <span className="text-[11px] text-slate-300" aria-hidden="true">
+                <span className="text-[11px] text-slate-700 dark:text-slate-300" aria-hidden="true">
                   {typingText}
                 </span>
               )}
@@ -777,11 +786,11 @@ export function ChatWindow({
       </div>
 
       {/* Composer & Attachment Preview */}
-      <footer className="border-t border-slate-800 bg-slate-900/90 p-3 sm:p-4">
+      <footer className="border-t border-slate-200 bg-white/95 p-3 sm:p-4 dark:border-slate-800 dark:bg-slate-900/90">
         {sendError && (
           <p
             role="alert"
-            className="mb-2 flex items-center gap-1.5 text-xs text-rose-400"
+            className="mb-2 flex items-center gap-1.5 text-xs text-rose-600 dark:text-rose-400"
           >
             <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>{sendError}</span>
@@ -789,26 +798,26 @@ export function ChatWindow({
         )}
 
         {pendingAttachment && (
-          <div className="mb-3 rounded-xl border border-slate-700 bg-slate-950/90 p-2.5">
+          <div className="mb-3 rounded-xl border border-slate-200 bg-slate-50 p-2.5 dark:border-slate-700 dark:bg-slate-950/90">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
                 {pendingAttachment.isImage && pendingAttachment.previewUrl ? (
                   <img
                     src={pendingAttachment.previewUrl}
                     alt={pendingAttachment.file.name}
-                    className="h-12 w-12 shrink-0 rounded-lg object-cover border border-slate-700"
+                    className="h-12 w-12 shrink-0 rounded-lg object-cover border border-slate-300 dark:border-slate-700"
                   />
                 ) : (
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-slate-800 text-indigo-300">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-slate-200 text-indigo-700 dark:bg-slate-800 dark:text-indigo-300">
                     <FileText className="h-5 w-5" aria-hidden="true" />
                   </div>
                 )}
 
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-white">
+                  <p className="truncate text-sm font-medium text-slate-900 dark:text-white">
                     {pendingAttachment.file.name}
                   </p>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-slate-600 dark:text-slate-400">
                     {formatFileSize(pendingAttachment.file.size)}
                     {isUploading ? ` · Uploading ${uploadProgress}%` : ''}
                   </p>
@@ -820,7 +829,7 @@ export function ChatWindow({
                   type="button"
                   onClick={() => setPendingAttachment(null)}
                   aria-label="Remove attachment"
-                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-800 hover:text-slate-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500"
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200 hover:text-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -828,9 +837,9 @@ export function ChatWindow({
             </div>
 
             {isUploading && (
-              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
                 <div
-                  className="h-full bg-indigo-500 transition-all duration-150"
+                  className="h-full bg-indigo-600 dark:bg-indigo-500 transition-all duration-150"
                   style={{ width: `${uploadProgress}%` }}
                 />
               </div>
@@ -854,7 +863,7 @@ export function ChatWindow({
             disabled={isUploading}
             aria-label="Attach image or file"
             title="Attach image or file (max 10 MB)"
-            className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-slate-700 bg-slate-950/80 text-slate-300 hover:border-slate-600 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 disabled:opacity-50 transition-colors"
+            className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-slate-400/80 bg-white text-slate-600 hover:border-slate-500 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-950/80 dark:text-slate-300 dark:hover:border-slate-600 dark:hover:text-white transition-colors"
           >
             <Paperclip className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -881,7 +890,7 @@ export function ChatWindow({
                 ? 'Add a caption (optional)…'
                 : `Message ${isGroup ? conversation?.name || 'group' : otherUser?.display_name || ''}…`
             }
-            className="block max-h-32 min-h-12 flex-1 resize-none rounded-xl border border-slate-700 bg-slate-950/90 px-3.5 py-3 text-base text-white placeholder:text-slate-500 hover:border-slate-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"
+            className="block max-h-32 min-h-12 flex-1 resize-none rounded-xl border border-slate-400/80 bg-white px-3.5 py-3 text-base text-slate-900 placeholder:text-slate-400 hover:border-slate-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 dark:border-slate-700 dark:bg-slate-950/90 dark:text-white dark:placeholder:text-slate-500 dark:hover:border-slate-600"
           />
 
           <button
@@ -905,17 +914,19 @@ export function ChatWindow({
         {...{ closedby: 'any' }}
         onClose={() => setLightboxImage(null)}
         aria-label={lightboxImage?.name || 'Image preview'}
-        className="m-auto max-h-[90vh] max-w-[92vw] rounded-2xl border border-slate-700 bg-slate-950 p-3 text-slate-100 shadow-2xl"
+        className="m-auto max-h-[90vh] max-w-[92vw] rounded-2xl border border-slate-200 bg-white p-3 text-slate-900 shadow-2xl dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
       >
         {lightboxImage && (
           <div className="flex flex-col gap-3">
             <div className="flex items-center justify-between gap-4 px-1">
-              <p className="truncate text-sm font-medium text-slate-200">{lightboxImage.name}</p>
+              <p className="truncate text-sm font-medium text-slate-800 dark:text-slate-200">
+                {lightboxImage.name}
+              </p>
               <div className="flex items-center gap-2">
                 <a
                   href={lightboxImage.url}
                   download={lightboxImage.name}
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500"
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
                 >
                   <Download className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Download</span>
@@ -925,7 +936,7 @@ export function ChatWindow({
                   onClick={() => setLightboxImage(null)}
                   autoFocus
                   aria-label="Close image preview"
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>

@@ -75,7 +75,7 @@ export function LoginPage() {
           Don&apos;t have an account?{' '}
           <Link
             to="/register"
-            className="font-medium text-indigo-400 hover:text-indigo-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 rounded"
+            className="font-medium text-indigo-600 hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 rounded"
           >
             Create an account
           </Link>
@@ -86,18 +86,21 @@ export function LoginPage() {
         <div
           role="alert"
           aria-live="polite"
-          className="mb-5 flex items-start gap-2.5 rounded-xl border border-rose-500/40 bg-rose-950/50 px-3.5 py-3 text-sm text-rose-200"
+          className="mb-5 flex items-start gap-2.5 rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-3 text-sm text-rose-800 dark:border-rose-500/40 dark:bg-rose-950/50 dark:text-rose-200"
         >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" aria-hidden="true" />
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" aria-hidden="true" />
           <span>{serverError}</span>
         </div>
       )}
 
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <div className="space-y-1.5">
-          <label htmlFor="login-identifier" className="block text-sm font-medium text-slate-200">
+          <label
+            htmlFor="login-identifier"
+            className="block text-sm font-medium text-slate-700 dark:text-slate-200"
+          >
             Email or username
-            <span className="ml-1 text-rose-400" aria-hidden="true">
+            <span className="ml-1 text-rose-600 dark:text-rose-400" aria-hidden="true">
               *
             </span>
           </label>
@@ -121,14 +124,17 @@ export function LoginPage() {
             aria-invalid={showIdentifierError ? 'true' : 'false'}
             aria-describedby={showIdentifierError ? 'login-identifier-error' : undefined}
             placeholder="you@example.com or alex_dev"
-            className={`auth-input block w-full min-h-12 rounded-xl border bg-slate-950/80 px-3.5 py-2.5 text-base text-white placeholder:text-slate-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 transition-colors ${
+            className={`auth-input block w-full min-h-12 rounded-xl border bg-white px-3.5 py-2.5 text-base text-slate-900 placeholder:text-slate-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 dark:bg-slate-950/80 dark:text-white dark:placeholder:text-slate-500 transition-colors ${
               showIdentifierError
-                ? 'border-rose-400 user-invalid-fallback'
-                : 'border-slate-700 hover:border-slate-600'
+                ? 'border-rose-500 dark:border-rose-400 user-invalid-fallback'
+                : 'border-slate-400/80 hover:border-slate-500 dark:border-slate-700 dark:hover:border-slate-600'
             }`}
           />
           {showIdentifierError && (
-            <p id="login-identifier-error" className="flex items-start gap-1.5 text-sm text-rose-400">
+            <p
+              id="login-identifier-error"
+              className="flex items-start gap-1.5 text-sm text-rose-600 dark:text-rose-400"
+            >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{identifierError}</span>
             </p>
@@ -164,9 +170,9 @@ export function LoginPage() {
       </form>
 
       <div className="my-6 flex items-center gap-3" aria-hidden="true">
-        <div className="h-px flex-1 bg-slate-800" />
+        <div className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
         <span className="text-xs font-medium uppercase tracking-wider text-slate-500">or</span>
-        <div className="h-px flex-1 bg-slate-800" />
+        <div className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
       </div>
 
       <GoogleSignInButton

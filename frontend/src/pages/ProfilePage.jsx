@@ -13,6 +13,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { ThemeSelector, ThemeToggle } from '../components/ThemeToggle';
 import { UserAvatar } from '../components/UserAvatar';
 import { useAuth } from '../context/AuthContext';
 import { formatExactDateTime, formatLastSeen } from '../utils/date';
@@ -195,13 +196,13 @@ export function ProfilePage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
-      <header className="border-b border-slate-800 bg-slate-900/80 backdrop-blur">
+    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+      <header className="border-b border-slate-200 bg-white/90 backdrop-blur dark:border-slate-800 dark:bg-slate-900/80">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4 sm:px-6">
           <div className="flex items-center gap-3">
             <Link
               to="/"
-              className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2 text-sm font-medium text-slate-200 hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 transition-colors"
+              className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:bg-slate-800 transition-colors"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               <span>Back</span>
@@ -210,18 +211,25 @@ export function ProfilePage() {
               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600">
                 <MessageSquare className="h-4 w-4 text-white" aria-hidden="true" />
               </div>
-              <span className="text-base font-bold tracking-tight text-white">Connectify</span>
+              <span className="text-base font-bold tracking-tight text-slate-900 dark:text-white">
+                Connectify
+              </span>
             </div>
           </div>
 
-          <span className="text-sm font-medium text-slate-400">Account Profile</span>
+          <div className="flex items-center gap-3">
+            <span className="hidden sm:inline text-sm font-medium text-slate-600 dark:text-slate-400">
+              Account Profile
+            </span>
+            <ThemeToggle showLabel />
+          </div>
         </div>
       </header>
 
       <main className="mx-auto grid max-w-5xl gap-6 px-4 py-8 sm:px-6 lg:grid-cols-12">
         {/* Live Profile Card */}
         <aside className="lg:col-span-5 space-y-6">
-          <section className="rounded-2xl border border-slate-800 bg-slate-900/90 p-6 shadow-xl">
+          <section className="rounded-2xl border border-slate-200 bg-white/95 p-6 shadow-xl shadow-slate-200/70 dark:border-slate-800 dark:bg-slate-900/90 dark:shadow-black/40">
             <div className="flex flex-col items-center text-center">
               <UserAvatar
                 displayName={form.display_name || user?.display_name}
@@ -232,69 +240,73 @@ export function ProfilePage() {
                 showStatus
               />
 
-              <h1 className="mt-4 text-xl font-semibold text-white">
+              <h1 className="mt-4 text-xl font-semibold text-slate-900 dark:text-white">
                 {form.display_name.trim() || user?.display_name}
               </h1>
-              <p className="text-sm text-indigo-400">
+              <p className="text-sm text-indigo-600 dark:text-indigo-400">
                 @{form.username.trim().toLowerCase() || user?.username}
               </p>
 
               <span
                 className={`mt-2.5 inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 text-xs font-medium ${
                   form.is_online
-                    ? 'bg-emerald-500/15 text-emerald-300'
-                    : 'bg-slate-800 text-slate-400'
+                    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300'
+                    : 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-400'
                 }`}
               >
                 <span
                   className={`h-1.5 w-1.5 rounded-full ${
-                    form.is_online ? 'bg-emerald-400' : 'bg-slate-500'
+                    form.is_online ? 'bg-emerald-600 dark:bg-emerald-400' : 'bg-slate-500'
                   }`}
                   aria-hidden="true"
                 />
                 {form.is_online ? 'Online' : 'Appear offline'}
               </span>
 
-              <p className="mt-4 text-sm text-slate-300 whitespace-pre-line">
+              <p className="mt-4 text-sm text-slate-700 dark:text-slate-300 whitespace-pre-line">
                 {form.bio.trim() || 'No bio added yet. Tell people a bit about yourself.'}
               </p>
             </div>
 
-            <dl className="mt-6 space-y-3 border-t border-slate-800 pt-5 text-sm">
+            <dl className="mt-6 space-y-3 border-t border-slate-200 pt-5 text-sm dark:border-slate-800">
               <div className="flex items-center justify-between gap-3">
-                <dt className="flex items-center gap-2 text-slate-400">
+                <dt className="flex items-center gap-2 text-slate-600 dark:text-slate-400">
                   <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>Email</span>
                 </dt>
-                <dd className="truncate font-medium text-slate-200">{user?.email}</dd>
+                <dd className="truncate font-medium text-slate-900 dark:text-slate-200">
+                  {user?.email}
+                </dd>
               </div>
 
               <div className="flex items-center justify-between gap-3">
-                <dt className="flex items-center gap-2 text-slate-400">
+                <dt className="flex items-center gap-2 text-slate-600 dark:text-slate-400">
                   <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>Auth method</span>
                 </dt>
-                <dd className="font-medium text-slate-200 capitalize">
+                <dd className="font-medium text-slate-900 dark:text-slate-200 capitalize">
                   {user?.auth_provider === 'both' ? 'Email & Google' : user?.auth_provider}
                 </dd>
               </div>
 
               <div className="flex items-center justify-between gap-3">
-                <dt className="flex items-center gap-2 text-slate-400">
+                <dt className="flex items-center gap-2 text-slate-600 dark:text-slate-400">
                   <Calendar className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>Member since</span>
                 </dt>
-                <dd className="font-medium text-slate-200">{formatDate(user?.created_at)}</dd>
+                <dd className="font-medium text-slate-900 dark:text-slate-200">
+                  {formatDate(user?.created_at)}
+                </dd>
               </div>
 
               <div className="flex items-center justify-between gap-3">
-                <dt className="flex items-center gap-2 text-slate-400">
+                <dt className="flex items-center gap-2 text-slate-600 dark:text-slate-400">
                   <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>Last seen</span>
                 </dt>
                 <dd
                   title={formatExactDateTime(user?.last_seen)}
-                  className="font-medium text-slate-200"
+                  className="font-medium text-slate-900 dark:text-slate-200"
                 >
                   {user?.is_online ? 'Active now' : formatLastSeen(user?.last_seen, '')}
                 </dd>
@@ -303,12 +315,26 @@ export function ProfilePage() {
           </section>
         </aside>
 
-        {/* Edit Profile Form */}
-        <section className="lg:col-span-7">
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/90 p-6 sm:p-8 shadow-xl">
+        {/* Edit Profile Form & Appearance Settings */}
+        <section className="lg:col-span-7 space-y-6">
+          <div className="rounded-2xl border border-slate-200 bg-white/95 p-6 shadow-xl shadow-slate-200/70 dark:border-slate-800 dark:bg-slate-900/90 dark:shadow-black/40">
+            <header className="mb-4">
+              <h2 className="text-base sm:text-lg font-semibold text-slate-900 dark:text-white">
+                Appearance
+              </h2>
+              <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+                Choose Light or Dark theme, or follow your device&apos;s system preference.
+              </p>
+            </header>
+            <ThemeSelector />
+          </div>
+
+          <div className="rounded-2xl border border-slate-200 bg-white/95 p-6 sm:p-8 shadow-xl shadow-slate-200/70 dark:border-slate-800 dark:bg-slate-900/90 dark:shadow-black/40">
             <header className="mb-6">
-              <h2 className="text-lg sm:text-xl font-semibold text-white">Edit profile</h2>
-              <p className="mt-1 text-sm text-slate-400">
+              <h2 className="text-lg sm:text-xl font-semibold text-slate-900 dark:text-white">
+                Edit profile
+              </h2>
+              <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
                 Update how your name, handle, avatar, and status appear to other Connectify users.
               </p>
             </header>
@@ -317,9 +343,12 @@ export function ProfilePage() {
               <div
                 role="alert"
                 aria-live="polite"
-                className="mb-5 flex items-start gap-2.5 rounded-xl border border-rose-500/40 bg-rose-950/50 px-3.5 py-3 text-sm text-rose-200"
+                className="mb-5 flex items-start gap-2.5 rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-3 text-sm text-rose-800 dark:border-rose-500/40 dark:bg-rose-950/50 dark:text-rose-200"
               >
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" aria-hidden="true" />
+                <AlertCircle
+                  className="mt-0.5 h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400"
+                  aria-hidden="true"
+                />
                 <span>{serverError}</span>
               </div>
             )}
@@ -328,10 +357,10 @@ export function ProfilePage() {
               <div
                 role="status"
                 aria-live="polite"
-                className="mb-5 flex items-start gap-2.5 rounded-xl border border-emerald-500/40 bg-emerald-950/40 px-3.5 py-3 text-sm text-emerald-200"
+                className="mb-5 flex items-start gap-2.5 rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-3 text-sm text-emerald-900 dark:border-emerald-500/40 dark:bg-emerald-950/40 dark:text-emerald-200"
               >
                 <CheckCircle2
-                  className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400"
+                  className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400"
                   aria-hidden="true"
                 />
                 <span>{successMessage}</span>
@@ -342,10 +371,10 @@ export function ProfilePage() {
               <div className="space-y-1.5">
                 <label
                   htmlFor="profile-display-name"
-                  className="block text-sm font-medium text-slate-200"
+                  className="block text-sm font-medium text-slate-700 dark:text-slate-200"
                 >
                   Display name
-                  <span className="ml-1 text-rose-400" aria-hidden="true">
+                  <span className="ml-1 text-rose-600 dark:text-rose-400" aria-hidden="true">
                     *
                   </span>
                 </label>
@@ -365,16 +394,16 @@ export function ProfilePage() {
                   aria-describedby={
                     showError.display_name ? 'profile-display-name-error' : undefined
                   }
-                  className={`auth-input block w-full min-h-12 rounded-xl border bg-slate-950/80 px-3.5 py-2.5 text-base text-white placeholder:text-slate-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 transition-colors ${
+                  className={`auth-input block w-full min-h-12 rounded-xl border bg-white px-3.5 py-2.5 text-base text-slate-900 placeholder:text-slate-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 dark:bg-slate-950/80 dark:text-white dark:placeholder:text-slate-500 transition-colors ${
                     showError.display_name
-                      ? 'border-rose-400 user-invalid-fallback'
-                      : 'border-slate-700 hover:border-slate-600'
+                      ? 'border-rose-500 dark:border-rose-400 user-invalid-fallback'
+                      : 'border-slate-400/80 hover:border-slate-500 dark:border-slate-700 dark:hover:border-slate-600'
                   }`}
                 />
                 {showError.display_name && (
                   <p
                     id="profile-display-name-error"
-                    className="flex items-start gap-1.5 text-sm text-rose-400"
+                    className="flex items-start gap-1.5 text-sm text-rose-600 dark:text-rose-400"
                   >
                     <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>{errors.display_name}</span>
@@ -385,14 +414,17 @@ export function ProfilePage() {
               <div className="space-y-1.5">
                 <label
                   htmlFor="profile-username"
-                  className="block text-sm font-medium text-slate-200"
+                  className="block text-sm font-medium text-slate-700 dark:text-slate-200"
                 >
                   Username
-                  <span className="ml-1 text-rose-400" aria-hidden="true">
+                  <span className="ml-1 text-rose-600 dark:text-rose-400" aria-hidden="true">
                     *
                   </span>
                 </label>
-                <span id="profile-username-hint" className="block text-xs text-slate-400">
+                <span
+                  id="profile-username-hint"
+                  className="block text-xs text-slate-600 dark:text-slate-400"
+                >
                   3–30 characters (letters, numbers, ., _, -)
                 </span>
                 <input
@@ -416,16 +448,16 @@ export function ProfilePage() {
                       ? 'profile-username-hint profile-username-error'
                       : 'profile-username-hint'
                   }
-                  className={`auth-input block w-full min-h-12 rounded-xl border bg-slate-950/80 px-3.5 py-2.5 text-base text-white placeholder:text-slate-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 transition-colors ${
+                  className={`auth-input block w-full min-h-12 rounded-xl border bg-white px-3.5 py-2.5 text-base text-slate-900 placeholder:text-slate-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 dark:bg-slate-950/80 dark:text-white dark:placeholder:text-slate-500 transition-colors ${
                     showError.username
-                      ? 'border-rose-400 user-invalid-fallback'
-                      : 'border-slate-700 hover:border-slate-600'
+                      ? 'border-rose-500 dark:border-rose-400 user-invalid-fallback'
+                      : 'border-slate-400/80 hover:border-slate-500 dark:border-slate-700 dark:hover:border-slate-600'
                   }`}
                 />
                 {showError.username && (
                   <p
                     id="profile-username-error"
-                    className="flex items-start gap-1.5 text-sm text-rose-400"
+                    className="flex items-start gap-1.5 text-sm text-rose-600 dark:text-rose-400"
                   >
                     <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>{errors.username}</span>
@@ -435,10 +467,13 @@ export function ProfilePage() {
 
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <label htmlFor="profile-bio" className="block text-sm font-medium text-slate-200">
+                  <label
+                    htmlFor="profile-bio"
+                    className="block text-sm font-medium text-slate-700 dark:text-slate-200"
+                  >
                     Bio
                   </label>
-                  <span className="text-xs text-slate-400">
+                  <span className="text-xs text-slate-600 dark:text-slate-400">
                     {form.bio.trim().length} / 300
                   </span>
                 </div>
@@ -454,16 +489,16 @@ export function ProfilePage() {
                   placeholder="Share what you're working on or your availability…"
                   aria-invalid={showError.bio ? 'true' : 'false'}
                   aria-describedby={showError.bio ? 'profile-bio-error' : undefined}
-                  className={`auth-input block w-full min-h-24 resize-y rounded-xl border bg-slate-950/80 px-3.5 py-2.5 text-base text-white placeholder:text-slate-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 transition-colors ${
+                  className={`auth-input block w-full min-h-24 resize-y rounded-xl border bg-white px-3.5 py-2.5 text-base text-slate-900 placeholder:text-slate-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 dark:bg-slate-950/80 dark:text-white dark:placeholder:text-slate-500 transition-colors ${
                     showError.bio
-                      ? 'border-rose-400 user-invalid-fallback'
-                      : 'border-slate-700 hover:border-slate-600'
+                      ? 'border-rose-500 dark:border-rose-400 user-invalid-fallback'
+                      : 'border-slate-400/80 hover:border-slate-500 dark:border-slate-700 dark:hover:border-slate-600'
                   }`}
                 />
                 {showError.bio && (
                   <p
                     id="profile-bio-error"
-                    className="flex items-start gap-1.5 text-sm text-rose-400"
+                    className="flex items-start gap-1.5 text-sm text-rose-600 dark:text-rose-400"
                   >
                     <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>{errors.bio}</span>
@@ -474,11 +509,14 @@ export function ProfilePage() {
               <div className="space-y-1.5">
                 <label
                   htmlFor="profile-avatar-url"
-                  className="block text-sm font-medium text-slate-200"
+                  className="block text-sm font-medium text-slate-700 dark:text-slate-200"
                 >
                   Avatar URL
                 </label>
-                <span id="profile-avatar-hint" className="block text-xs text-slate-400">
+                <span
+                  id="profile-avatar-hint"
+                  className="block text-xs text-slate-600 dark:text-slate-400"
+                >
                   Direct https:// image link. Leave blank to display your initials.
                 </span>
                 <div className="flex gap-2">
@@ -502,10 +540,10 @@ export function ProfilePage() {
                         ? 'profile-avatar-hint profile-avatar-error'
                         : 'profile-avatar-hint'
                     }
-                    className={`auth-input block w-full min-h-12 rounded-xl border bg-slate-950/80 px-3.5 py-2.5 text-base text-white placeholder:text-slate-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 transition-colors ${
+                    className={`auth-input block w-full min-h-12 rounded-xl border bg-white px-3.5 py-2.5 text-base text-slate-900 placeholder:text-slate-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 dark:bg-slate-950/80 dark:text-white dark:placeholder:text-slate-500 transition-colors ${
                       showError.avatar_url
-                        ? 'border-rose-400 user-invalid-fallback'
-                        : 'border-slate-700 hover:border-slate-600'
+                        ? 'border-rose-500 dark:border-rose-400 user-invalid-fallback'
+                        : 'border-slate-400/80 hover:border-slate-500 dark:border-slate-700 dark:hover:border-slate-600'
                     }`}
                   />
                   {form.avatar_url && (
@@ -516,7 +554,7 @@ export function ProfilePage() {
                         setSuccessMessage('');
                       }}
                       aria-label="Clear avatar URL"
-                      className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-xl border border-slate-700 bg-slate-950/80 px-3 text-slate-400 hover:text-rose-300 hover:border-slate-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 transition-colors"
+                      className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-xl border border-slate-400/80 bg-white px-3 text-slate-500 hover:border-slate-500 hover:text-rose-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:border-slate-700 dark:bg-slate-950/80 dark:text-slate-400 dark:hover:border-slate-600 dark:hover:text-rose-300 transition-colors"
                     >
                       <Trash2 className="h-4 w-4" aria-hidden="true" />
                     </button>
@@ -525,7 +563,7 @@ export function ProfilePage() {
                 {showError.avatar_url && (
                   <p
                     id="profile-avatar-error"
-                    className="flex items-start gap-1.5 text-sm text-rose-400"
+                    className="flex items-start gap-1.5 text-sm text-rose-600 dark:text-rose-400"
                   >
                     <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>{errors.avatar_url}</span>
@@ -533,15 +571,15 @@ export function ProfilePage() {
                 )}
               </div>
 
-              <div className="flex items-center justify-between gap-4 rounded-xl border border-slate-800 bg-slate-950/60 px-4 py-3.5">
+              <div className="flex items-center justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 dark:border-slate-800 dark:bg-slate-950/60">
                 <div>
                   <label
                     htmlFor="profile-online-status"
-                    className="block text-sm font-medium text-slate-200 cursor-pointer"
+                    className="block text-sm font-medium text-slate-800 dark:text-slate-200 cursor-pointer"
                   >
                     Show as online
                   </label>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-slate-600 dark:text-slate-400">
                     Let contacts see when you are active on Connectify.
                   </p>
                 </div>
@@ -554,7 +592,7 @@ export function ProfilePage() {
                   {...{ switch: '' }}
                   checked={form.is_online}
                   onChange={updateField('is_online')}
-                  className="h-5 w-5 cursor-pointer accent-indigo-500 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-400"
+                  className="h-5 w-5 cursor-pointer accent-indigo-600 dark:accent-indigo-500 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-500"
                 />
               </div>
 
@@ -564,7 +602,7 @@ export function ProfilePage() {
                     type="button"
                     onClick={handleReset}
                     disabled={isSaving}
-                    className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-800/80 px-4 py-2.5 text-sm font-medium text-slate-200 hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 disabled:opacity-60 transition-colors"
+                    className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:bg-slate-800 transition-colors"
                   >
                     <RotateCcw className="h-4 w-4" aria-hidden="true" />
                     <span>Discard changes</span>

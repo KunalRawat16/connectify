@@ -128,14 +128,14 @@ export function CreateGroupModal({ isOpen, onClose, onCreated }) {
       {...{ closedby: 'any' }}
       onClose={onClose}
       aria-labelledby="create-group-title"
-      className="m-auto w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-0 text-slate-100 shadow-2xl"
+      className="m-auto w-full max-w-md rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-2xl dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
     >
-      <div className="flex items-center justify-between border-b border-slate-800 px-5 py-4">
+      <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-slate-800">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600/20 text-indigo-300">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700 dark:bg-indigo-600/20 dark:text-indigo-300">
             <Users className="h-4 w-4" aria-hidden="true" />
           </div>
-          <h1 id="create-group-title" className="text-lg font-semibold text-white">
+          <h1 id="create-group-title" className="text-lg font-semibold text-slate-900 dark:text-white">
             New group chat
           </h1>
         </div>
@@ -143,7 +143,7 @@ export function CreateGroupModal({ isOpen, onClose, onCreated }) {
           type="button"
           onClick={onClose}
           aria-label="Close modal"
-          className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -153,17 +153,23 @@ export function CreateGroupModal({ isOpen, onClose, onCreated }) {
         {error && (
           <div
             role="alert"
-            className="flex items-start gap-2 rounded-xl border border-rose-500/40 bg-rose-950/50 px-3 py-2.5 text-sm text-rose-200"
+            className="flex items-start gap-2 rounded-xl border border-rose-300 bg-rose-50 px-3 py-2.5 text-sm text-rose-800 dark:border-rose-500/40 dark:bg-rose-950/50 dark:text-rose-200"
           >
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" aria-hidden="true" />
+            <AlertCircle
+              className="mt-0.5 h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400"
+              aria-hidden="true"
+            />
             <span>{error}</span>
           </div>
         )}
 
         <div className="space-y-1.5">
-          <label htmlFor="group-name-input" className="block text-sm font-medium text-slate-200">
+          <label
+            htmlFor="group-name-input"
+            className="block text-sm font-medium text-slate-700 dark:text-slate-200"
+          >
             Group name
-            <span className="ml-1 text-rose-400" aria-hidden="true">
+            <span className="ml-1 text-rose-600 dark:text-rose-400" aria-hidden="true">
               *
             </span>
           </label>
@@ -181,7 +187,7 @@ export function CreateGroupModal({ isOpen, onClose, onCreated }) {
               if (error) setError('');
             }}
             placeholder="e.g. Product Launch Team"
-            className="block w-full min-h-11 rounded-xl border border-slate-700 bg-slate-950/80 px-3.5 py-2 text-base text-white placeholder:text-slate-500 hover:border-slate-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"
+            className="block w-full min-h-11 rounded-xl border border-slate-400/80 bg-white px-3.5 py-2 text-base text-slate-900 placeholder:text-slate-400 hover:border-slate-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 dark:border-slate-700 dark:bg-slate-950/80 dark:text-white dark:placeholder:text-slate-500 dark:hover:border-slate-600"
           />
         </div>
 
@@ -192,7 +198,7 @@ export function CreateGroupModal({ isOpen, onClose, onCreated }) {
                 key={person.id}
                 type="button"
                 onClick={() => toggleUser(person)}
-                className="inline-flex items-center gap-1.5 rounded-full bg-indigo-600/25 px-2.5 py-1 text-xs font-medium text-indigo-200 hover:bg-indigo-600/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500"
+                className="inline-flex items-center gap-1.5 rounded-full bg-indigo-100 px-2.5 py-1 text-xs font-medium text-indigo-800 hover:bg-indigo-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:bg-indigo-600/25 dark:text-indigo-200 dark:hover:bg-indigo-600/40"
               >
                 <span>{person.display_name}</span>
                 <X className="h-3 w-3" aria-hidden="true" />
@@ -203,10 +209,15 @@ export function CreateGroupModal({ isOpen, onClose, onCreated }) {
 
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <label htmlFor="group-member-search" className="block text-sm font-medium text-slate-200">
+            <label
+              htmlFor="group-member-search"
+              className="block text-sm font-medium text-slate-700 dark:text-slate-200"
+            >
               Add members
             </label>
-            <span className="text-xs text-slate-400">{selectedUsers.length} selected</span>
+            <span className="text-xs text-slate-600 dark:text-slate-400">
+              {selectedUsers.length} selected
+            </span>
           </div>
 
           <div className="relative">
@@ -223,18 +234,23 @@ export function CreateGroupModal({ isOpen, onClose, onCreated }) {
               autoCapitalize="none"
               autoCorrect="off"
               placeholder="Search registered users…"
-              className="block w-full min-h-11 rounded-xl border border-slate-700 bg-slate-950/80 pl-9 pr-3.5 py-2 text-base text-white placeholder:text-slate-500 hover:border-slate-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"
+              className="block w-full min-h-11 rounded-xl border border-slate-400/80 bg-white pl-9 pr-3.5 py-2 text-base text-slate-900 placeholder:text-slate-400 hover:border-slate-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 dark:border-slate-700 dark:bg-slate-950/80 dark:text-white dark:placeholder:text-slate-500 dark:hover:border-slate-600"
             />
           </div>
 
-          <div className="max-h-56 overflow-y-auto rounded-xl border border-slate-800 bg-slate-950/60 divide-y divide-slate-800/70">
+          <div className="max-h-56 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 divide-y divide-slate-200 dark:border-slate-800 dark:bg-slate-950/60 dark:divide-slate-800/70">
             {isLoadingUsers ? (
-              <div className="flex items-center justify-center gap-2 py-6 text-xs text-slate-400">
-                <Loader2 className="h-4 w-4 animate-spin text-indigo-400" aria-hidden="true" />
+              <div className="flex items-center justify-center gap-2 py-6 text-xs text-slate-600 dark:text-slate-400">
+                <Loader2
+                  className="h-4 w-4 animate-spin text-indigo-600 dark:text-indigo-400"
+                  aria-hidden="true"
+                />
                 <span>Loading users…</span>
               </div>
             ) : candidates.length === 0 ? (
-              <p className="py-6 text-center text-xs text-slate-400">No matching users found.</p>
+              <p className="py-6 text-center text-xs text-slate-600 dark:text-slate-400">
+                No matching users found.
+              </p>
             ) : (
               candidates.map((person) => {
                 const isSelected = selectedIdSet.has(person.id);
@@ -244,8 +260,8 @@ export function CreateGroupModal({ isOpen, onClose, onCreated }) {
                     type="button"
                     onClick={() => toggleUser(person)}
                     aria-pressed={isSelected}
-                    className={`flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left transition-colors hover:bg-slate-800/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 ${
-                      isSelected ? 'bg-indigo-600/15' : ''
+                    className={`flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left transition-colors hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:hover:bg-slate-800/50 ${
+                      isSelected ? 'bg-indigo-50 dark:bg-indigo-600/15' : ''
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
@@ -258,18 +274,20 @@ export function CreateGroupModal({ isOpen, onClose, onCreated }) {
                         showStatus
                       />
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-white">
+                        <p className="truncate text-sm font-medium text-slate-900 dark:text-white">
                           {person.display_name}
                         </p>
-                        <p className="truncate text-xs text-slate-400">@{person.username}</p>
+                        <p className="truncate text-xs text-slate-600 dark:text-slate-400">
+                          @{person.username}
+                        </p>
                       </div>
                     </div>
 
                     <span
                       className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
                         isSelected
-                          ? 'border-indigo-500 bg-indigo-600 text-white'
-                          : 'border-slate-600 bg-slate-900'
+                          ? 'border-indigo-600 bg-indigo-600 text-white dark:border-indigo-500'
+                          : 'border-slate-400 bg-white dark:border-slate-600 dark:bg-slate-900'
                       }`}
                     >
                       {isSelected && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
@@ -286,7 +304,7 @@ export function CreateGroupModal({ isOpen, onClose, onCreated }) {
             type="button"
             onClick={onClose}
             disabled={isSubmitting}
-            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-700 bg-slate-800/80 px-4 py-2 text-sm font-medium text-slate-200 hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500"
+            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:bg-slate-800"
           >
             Cancel
           </button>

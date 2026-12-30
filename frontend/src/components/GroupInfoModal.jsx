@@ -170,18 +170,21 @@ export function GroupInfoModal({
       {...{ closedby: 'any' }}
       onClose={onClose}
       aria-labelledby="group-info-title"
-      className="m-auto w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-0 text-slate-100 shadow-2xl"
+      className="m-auto w-full max-w-md rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-2xl dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
     >
-      <div className="flex items-center justify-between border-b border-slate-800 px-5 py-4">
+      <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-slate-800">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-600/20 text-indigo-300">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700 dark:bg-indigo-600/20 dark:text-indigo-300">
             <Users className="h-4 w-4" aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <h1 id="group-info-title" className="truncate text-base font-semibold text-white">
+            <h1
+              id="group-info-title"
+              className="truncate text-base font-semibold text-slate-900 dark:text-white"
+            >
               {conversation?.name || 'Group Info'}
             </h1>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-slate-600 dark:text-slate-400">
               {conversation?.member_count || members.length} members
             </p>
           </div>
@@ -191,7 +194,7 @@ export function GroupInfoModal({
           onClick={onClose}
           autoFocus
           aria-label="Close group info"
-          className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -201,16 +204,22 @@ export function GroupInfoModal({
         {error && (
           <div
             role="alert"
-            className="flex items-start gap-2 rounded-xl border border-rose-500/40 bg-rose-950/50 px-3 py-2.5 text-sm text-rose-200"
+            className="flex items-start gap-2 rounded-xl border border-rose-300 bg-rose-50 px-3 py-2.5 text-sm text-rose-800 dark:border-rose-500/40 dark:bg-rose-950/50 dark:text-rose-200"
           >
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" aria-hidden="true" />
+            <AlertCircle
+              className="mt-0.5 h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400"
+              aria-hidden="true"
+            />
             <span>{error}</span>
           </div>
         )}
 
         {isAdmin && (
           <form onSubmit={handleRename} className="space-y-1.5">
-            <label htmlFor="edit-group-name" className="block text-xs font-medium text-slate-300">
+            <label
+              htmlFor="edit-group-name"
+              className="block text-xs font-medium text-slate-700 dark:text-slate-300"
+            >
               Group name
             </label>
             <div className="flex gap-2">
@@ -220,7 +229,7 @@ export function GroupInfoModal({
                 maxLength={100}
                 value={groupName}
                 onChange={(e) => setGroupName(e.target.value)}
-                className="block min-h-10 flex-1 rounded-xl border border-slate-700 bg-slate-950/80 px-3 py-1.5 text-base text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500"
+                className="block min-h-10 flex-1 rounded-xl border border-slate-400/80 bg-white px-3 py-1.5 text-base text-slate-900 hover:border-slate-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:border-slate-700 dark:bg-slate-950/80 dark:text-white dark:hover:border-slate-600"
               />
               <button
                 type="submit"
@@ -234,10 +243,10 @@ export function GroupInfoModal({
         )}
 
         <div className="space-y-2">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
             Members ({members.length})
           </h2>
-          <ul className="divide-y divide-slate-800/70 rounded-xl border border-slate-800 bg-slate-950/50">
+          <ul className="divide-y divide-slate-200 rounded-xl border border-slate-200 bg-slate-50 dark:divide-slate-800/70 dark:border-slate-800 dark:bg-slate-950/50">
             {members.map((member) => {
               const isMe = member.id === currentUser?.id;
               return (
@@ -256,18 +265,20 @@ export function GroupInfoModal({
                     />
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <p className="truncate text-sm font-medium text-white">
+                        <p className="truncate text-sm font-medium text-slate-900 dark:text-white">
                           {member.display_name}
                           {isMe ? ' (You)' : ''}
                         </p>
                         {member.role === 'admin' && (
-                          <span className="inline-flex items-center gap-0.5 rounded-full bg-indigo-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-300">
+                          <span className="inline-flex items-center gap-0.5 rounded-full bg-indigo-100 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">
                             <Shield className="h-2.5 w-2.5" aria-hidden="true" />
                             Admin
                           </span>
                         )}
                       </div>
-                      <p className="truncate text-xs text-slate-400">@{member.username}</p>
+                      <p className="truncate text-xs text-slate-600 dark:text-slate-400">
+                        @{member.username}
+                      </p>
                     </div>
                   </div>
 
@@ -277,7 +288,7 @@ export function GroupInfoModal({
                       onClick={() => handleRemoveMember(member.id)}
                       disabled={busyMemberId === member.id}
                       aria-label={`Remove ${member.display_name}`}
-                      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-rose-500/15 hover:text-rose-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-rose-500 disabled:opacity-50"
+                      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-rose-100 hover:text-rose-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-rose-500 disabled:opacity-50 dark:text-slate-400 dark:hover:bg-rose-500/15 dark:hover:text-rose-300"
                     >
                       {busyMemberId === member.id ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -294,7 +305,7 @@ export function GroupInfoModal({
 
         {isAdmin && (
           <div className="space-y-2">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
               Add members
             </h2>
             <div className="relative">
@@ -310,18 +321,21 @@ export function GroupInfoModal({
                 autoCapitalize="none"
                 autoCorrect="off"
                 placeholder="Search users to add…"
-                className="block w-full min-h-10 rounded-xl border border-slate-700 bg-slate-950/80 pl-9 pr-3 py-1.5 text-base text-white placeholder:text-slate-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500"
+                className="block w-full min-h-10 rounded-xl border border-slate-400/80 bg-white pl-9 pr-3 py-1.5 text-base text-slate-900 placeholder:text-slate-400 hover:border-slate-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:border-slate-700 dark:bg-slate-950/80 dark:text-white dark:placeholder:text-slate-500 dark:hover:border-slate-600"
               />
             </div>
 
-            <div className="max-h-40 overflow-y-auto divide-y divide-slate-800/70 rounded-xl border border-slate-800 bg-slate-950/50">
+            <div className="max-h-40 overflow-y-auto divide-y divide-slate-200 rounded-xl border border-slate-200 bg-slate-50 dark:divide-slate-800/70 dark:border-slate-800 dark:bg-slate-950/50">
               {isLoadingCandidates ? (
-                <div className="flex items-center justify-center gap-2 py-4 text-xs text-slate-400">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin text-indigo-400" aria-hidden="true" />
+                <div className="flex items-center justify-center gap-2 py-4 text-xs text-slate-600 dark:text-slate-400">
+                  <Loader2
+                    className="h-3.5 w-3.5 animate-spin text-indigo-600 dark:text-indigo-400"
+                    aria-hidden="true"
+                  />
                   <span>Searching…</span>
                 </div>
               ) : candidates.length === 0 ? (
-                <p className="py-4 text-center text-xs text-slate-400">
+                <p className="py-4 text-center text-xs text-slate-600 dark:text-slate-400">
                   No additional users to add.
                 </p>
               ) : (
@@ -340,10 +354,12 @@ export function GroupInfoModal({
                         showStatus
                       />
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-white">
+                        <p className="truncate text-sm font-medium text-slate-900 dark:text-white">
                           {person.display_name}
                         </p>
-                        <p className="truncate text-xs text-slate-400">@{person.username}</p>
+                        <p className="truncate text-xs text-slate-600 dark:text-slate-400">
+                          @{person.username}
+                        </p>
                       </div>
                     </div>
 
@@ -351,7 +367,7 @@ export function GroupInfoModal({
                       type="button"
                       onClick={() => handleAddMember(person.id)}
                       disabled={busyMemberId === person.id}
-                      className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-indigo-600/20 px-2.5 py-1 text-xs font-semibold text-indigo-300 hover:bg-indigo-600/35 disabled:opacity-50"
+                      className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-indigo-100 px-2.5 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-200 disabled:opacity-50 dark:bg-indigo-600/20 dark:text-indigo-300 dark:hover:bg-indigo-600/35"
                     >
                       <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Add</span>
@@ -363,12 +379,12 @@ export function GroupInfoModal({
           </div>
         )}
 
-        <div className="border-t border-slate-800 pt-4">
+        <div className="border-t border-slate-200 pt-4 dark:border-slate-800">
           <button
             type="button"
             onClick={handleLeaveGroup}
             disabled={isLeaving}
-            className="flex w-full min-h-11 items-center justify-center gap-2 rounded-xl border border-rose-500/40 bg-rose-950/40 px-4 py-2 text-sm font-semibold text-rose-300 hover:bg-rose-950/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-rose-500 disabled:opacity-50"
+            className="flex w-full min-h-11 items-center justify-center gap-2 rounded-xl border border-rose-300 bg-rose-50 px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-rose-500 disabled:opacity-50 dark:border-rose-500/40 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-950/70"
           >
             <LogOut className="h-4 w-4" aria-hidden="true" />
             <span>{isLeaving ? 'Leaving group…' : 'Leave group'}</span>

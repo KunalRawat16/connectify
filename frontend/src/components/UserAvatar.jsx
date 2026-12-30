@@ -48,12 +48,12 @@ export function UserAvatar({
           alt={label}
           onError={() => setImageError(true)}
           referrerPolicy="no-referrer"
-          className={`${sizeClass} object-cover ring-2 ring-indigo-500/35 bg-slate-800`}
+          className={`${sizeClass} object-cover ring-2 ring-indigo-500/35 bg-slate-200 dark:bg-slate-800`}
         />
       ) : (
         <div
           aria-label={label}
-          className={`${sizeClass} flex items-center justify-center bg-indigo-600/20 font-bold text-indigo-300 ring-2 ring-indigo-500/35`}
+          className={`${sizeClass} flex items-center justify-center bg-indigo-100 font-bold text-indigo-700 ring-2 ring-indigo-500/30 dark:bg-indigo-600/20 dark:text-indigo-300 dark:ring-indigo-500/35`}
         >
           {initials || 'U'}
         </div>
@@ -63,8 +63,8 @@ export function UserAvatar({
         <span
           title={isOnline ? 'Online' : 'Offline'}
           aria-label={isOnline ? 'Online' : 'Offline'}
-          className={`absolute rounded-full ring-slate-900 ${dotClass} ${
-            isOnline ? 'bg-emerald-400' : 'bg-slate-500'
+          className={`absolute rounded-full ring-white dark:ring-slate-900 ${dotClass} ${
+            isOnline ? 'bg-emerald-500 dark:bg-emerald-400' : 'bg-slate-400 dark:bg-slate-500'
           }`}
         />
       )}

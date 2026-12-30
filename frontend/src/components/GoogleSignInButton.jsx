@@ -85,10 +85,10 @@ function ConfiguredGoogleButton({ onSuccess, onError, disabled = false, text = '
       type="button"
       onClick={handleClick}
       disabled={disabled || isOpening}
-      className="flex w-full min-h-12 items-center justify-center gap-3 rounded-xl border border-slate-700 bg-slate-950/90 px-4 py-2.5 text-sm font-semibold text-slate-100 hover:border-slate-500 hover:bg-slate-800/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 disabled:cursor-not-allowed disabled:opacity-60 transition-colors"
+      className="flex w-full min-h-12 items-center justify-center gap-3 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 hover:border-slate-400 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-950/90 dark:text-slate-100 dark:hover:border-slate-500 dark:hover:bg-slate-800/80 transition-colors"
     >
       {isOpening ? (
-        <Loader2 className="h-5 w-5 animate-spin text-indigo-400" aria-hidden="true" />
+        <Loader2 className="h-5 w-5 animate-spin text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
       ) : (
         <GoogleIcon />
       )}
@@ -100,9 +100,10 @@ function ConfiguredGoogleButton({ onSuccess, onError, disabled = false, text = '
 export function GoogleSignInButton(props) {
   if (!isGoogleAuthConfigured) {
     return (
-      <div className="rounded-xl border border-dashed border-slate-700 bg-slate-950/50 px-4 py-3 text-center text-xs text-slate-400">
-        Google Sign-In is ready—set <code className="text-slate-200">VITE_GOOGLE_CLIENT_ID</code> in{' '}
-        <code className="text-slate-200">frontend/.env</code> to enable the Google button.
+      <div className="rounded-xl border border-dashed border-slate-300 bg-slate-100/80 px-4 py-3 text-center text-xs text-slate-600 dark:border-slate-700 dark:bg-slate-950/50 dark:text-slate-400">
+        Google Sign-In is ready—set{' '}
+        <code className="text-slate-900 dark:text-slate-200">VITE_GOOGLE_CLIENT_ID</code> in{' '}
+        <code className="text-slate-900 dark:text-slate-200">frontend/.env</code> to enable the Google button.
       </div>
     );
   }

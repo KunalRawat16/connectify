@@ -32,10 +32,10 @@ export function PasswordField({
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between">
-        <label htmlFor={id} className="block text-sm font-medium text-slate-200">
+        <label htmlFor={id} className="block text-sm font-medium text-slate-700 dark:text-slate-200">
           {label}
           {required && (
-            <span className="ml-1 text-rose-400" aria-hidden="true">
+            <span className="ml-1 text-rose-600 dark:text-rose-400" aria-hidden="true">
               *
             </span>
           )}
@@ -44,7 +44,7 @@ export function PasswordField({
 
       {/* Place password rules/hints above input so mobile keyboards or autofill popovers don't obscure them */}
       {hint && (
-        <div id={hintId} className="text-xs text-slate-400">
+        <div id={hintId} className="text-xs text-slate-600 dark:text-slate-400">
           {hint}
         </div>
       )}
@@ -66,10 +66,10 @@ export function PasswordField({
           pattern={pattern}
           aria-invalid={showError && error ? 'true' : 'false'}
           aria-describedby={describedByIds.length ? describedByIds.join(' ') : undefined}
-          className={`auth-input block w-full min-h-12 rounded-xl border bg-slate-950/80 px-3.5 py-2.5 pr-12 text-base text-white placeholder:text-slate-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 transition-colors ${
+          className={`auth-input block w-full min-h-12 rounded-xl border bg-white px-3.5 py-2.5 pr-12 text-base text-slate-900 placeholder:text-slate-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 dark:bg-slate-950/80 dark:text-white dark:placeholder:text-slate-500 transition-colors ${
             showError && error
-              ? 'border-rose-400 user-invalid-fallback'
-              : 'border-slate-700 hover:border-slate-600'
+              ? 'border-rose-500 dark:border-rose-400 user-invalid-fallback'
+              : 'border-slate-400/80 hover:border-slate-500 dark:border-slate-700 dark:hover:border-slate-600'
           }`}
           placeholder="••••••••"
         />
@@ -80,7 +80,7 @@ export function PasswordField({
           aria-pressed={isVisible}
           aria-label={isVisible ? 'Hide password' : 'Show password'}
           aria-describedby={warningId}
-          className="absolute inset-y-0 right-0 flex min-w-12 items-center justify-center rounded-r-xl text-slate-400 hover:text-slate-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500"
+          className="absolute inset-y-0 right-0 flex min-w-12 items-center justify-center rounded-r-xl text-slate-500 hover:text-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:text-slate-400 dark:hover:text-slate-200"
         >
           {isVisible ? (
             <EyeOff className="h-5 w-5" aria-hidden="true" />
@@ -95,7 +95,7 @@ export function PasswordField({
       </div>
 
       {showError && error && (
-        <p id={errorId} className="flex items-start gap-1.5 text-sm text-rose-400">
+        <p id={errorId} className="flex items-start gap-1.5 text-sm text-rose-600 dark:text-rose-400">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{error}</span>
         </p>
