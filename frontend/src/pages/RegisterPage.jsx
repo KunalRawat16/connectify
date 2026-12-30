@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react';
 import { AlertCircle, Loader2 } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AuthLayout } from '../components/AuthLayout';
 import { GoogleSignInButton } from '../components/GoogleSignInButton';
 import { PasswordField } from '../components/PasswordField';
+import { resolveSafeRedirect } from '../components/ProtectedRoute';
 import { useAuth } from '../context/AuthContext';
 
 const USERNAME_REGEX = /^[a-zA-Z0-9_.-]{3,30}$/;
@@ -45,6 +46,8 @@ function validatePassword(value) {
 export function RegisterPage() {
   const { register, loginWithGoogle } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const redirectTo = resolveSafeRedirect(location.state?.from);
 
   const [form, setForm] = useState({
     display_name: '',
@@ -123,7 +126,7 @@ export function RegisterPage() {
         email: form.email.trim().toLowerCase(),
         password: form.password,
       });
-      navigate('/', { replace: true });
+      navigate(redirectTo, { replace: true });
     } catch (err) {
       setServerError(err.message || 'Could not create account. Please try again.');
     } finally {
@@ -136,7 +139,7 @@ export function RegisterPage() {
     setIsSubmitting(true);
     try {
       await loginWithGoogle(credential);
-      navigate('/', { replace: true });
+      navigate(redirectTo, { replace: true });
     } catch (err) {
       setServerError(err.message || 'Google Sign-Up failed. Please try again.');
     } finally {
@@ -153,6 +156,7 @@ export function RegisterPage() {
           Already have an account?{' '}
           <Link
             to="/login"
+            state={location.state}
             className="font-medium text-indigo-600 hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 rounded"
           >
             Sign in

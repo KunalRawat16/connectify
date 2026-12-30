@@ -35,7 +35,11 @@ from app.services.chat_service import (
 )
 from app.websocket.manager import manager
 
-router = APIRouter(prefix="/api/conversations", tags=["Conversations & Messaging"])
+router = APIRouter(
+    prefix="/api/conversations",
+    tags=["Conversations & Messaging"],
+    dependencies=[Depends(get_current_user)],
+)
 
 
 async def _broadcast_group_update(

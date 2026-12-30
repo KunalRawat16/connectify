@@ -1,24 +1,66 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { authApi, getStoredToken, setStoredToken, usersApi } from '../api/client';
+import {
+  TOKEN_STORAGE_KEY,
+  authApi,
+  getStoredToken,
+  getTokenExpiresAtMs,
+  isTokenExpired,
+  onUnauthorized,
+  setStoredToken,
+  usersApi,
+} from '../api/client';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [token, setToken] = useState(() => getStoredToken());
-  const [isInitializing, setIsInitializing] = useState(Boolean(getStoredToken()));
+  const [token, setToken] = useState(() => {
+    const stored = getStoredToken();
+    return stored && !isTokenExpired(stored) ? stored : null;
+  });
+  const [sessionNotice, setSessionNotice] = useState('');
+  const [isInitializing, setIsInitializing] = useState(() => {
+    const stored = getStoredToken();
+    return Boolean(stored && !isTokenExpired(stored));
+  });
 
   const applySession = useCallback((authResponse) => {
     setStoredToken(authResponse.access_token);
     setToken(authResponse.access_token);
     setUser(authResponse.user);
+    setSessionNotice('');
   }, []);
 
-  const clearSession = useCallback(() => {
+  const clearSession = useCallback((notice = '') => {
     setStoredToken(null);
     setToken(null);
     setUser(null);
+    if (notice) {
+      setSessionNotice(notice);
+    }
   }, []);
+
+  const clearSessionNotice = useCallback(() => {
+    setSessionNotice('');
+  }, []);
+
+  const hydrateFromToken = useCallback(
+    async (candidateToken) => {
+      if (!candidateToken) {
+        clearSession();
+        return;
+      }
+      if (isTokenExpired(candidateToken)) {
+        clearSession('Your session has expired. Please sign in again.');
+        return;
+      }
+      const currentUser = await authApi.me();
+      setToken(candidateToken);
+      setUser(currentUser);
+      setSessionNotice('');
+    },
+    [clearSession],
+  );
 
   useEffect(() => {
     let active = true;
@@ -26,18 +68,26 @@ export function AuthProvider({ children }) {
     async function hydrateSession() {
       const existingToken = getStoredToken();
       if (!existingToken) {
-        setIsInitializing(false);
+        if (active) setIsInitializing(false);
+        return;
+      }
+      if (isTokenExpired(existingToken)) {
+        if (active) {
+          clearSession('Your session has expired. Please sign in again.');
+          setIsInitializing(false);
+        }
         return;
       }
 
       try {
         const currentUser = await authApi.me();
         if (active) {
+          setToken(existingToken);
           setUser(currentUser);
         }
       } catch {
         if (active) {
-          clearSession();
+          clearSession('Your session has expired. Please sign in again.');
         }
       } finally {
         if (active) {
@@ -51,6 +101,53 @@ export function AuthProvider({ children }) {
       active = false;
     };
   }, [clearSession]);
+
+  // Clear local session immediately whenever any protected API or WebSocket returns 401/1008
+  useEffect(() => {
+    return onUnauthorized((reason) => {
+      clearSession(reason || 'Your session has expired. Please sign in again.');
+    });
+  }, [clearSession]);
+
+  // Proactively expire the active client session when the JWT `exp` timestamp is reached
+  useEffect(() => {
+    if (!token) return undefined;
+    const expiresAtMs = getTokenExpiresAtMs(token);
+    if (!expiresAtMs) return undefined;
+
+    const remainingMs = expiresAtMs - Date.now();
+    if (remainingMs <= 0) {
+      clearSession('Your session has expired. Please sign in again.');
+      return undefined;
+    }
+
+    // Clamp timeout delay below Node/browser 32-bit signed max (~24.8 days)
+    const maxTimeoutMs = 2_147_483_647;
+    const timer = setTimeout(() => {
+      if (isTokenExpired(token)) {
+        clearSession('Your session has expired. Please sign in again.');
+      }
+    }, Math.min(remainingMs, maxTimeoutMs));
+
+    return () => clearTimeout(timer);
+  }, [token, clearSession]);
+
+  // Synchronize sign-out or account switches across open browser tabs
+  useEffect(() => {
+    const handleStorage = (event) => {
+      if (event.key !== TOKEN_STORAGE_KEY) return;
+      const nextToken = event.newValue;
+      if (!nextToken) {
+        clearSession();
+        return;
+      }
+      hydrateFromToken(nextToken).catch(() => {
+        clearSession('Your session has expired. Please sign in again.');
+      });
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, [clearSession, hydrateFromToken]);
 
   const register = useCallback(
     async (payload) => {
@@ -81,12 +178,14 @@ export function AuthProvider({ children }) {
 
   const logout = useCallback(async () => {
     try {
-      if (getStoredToken()) {
+      const activeToken = getStoredToken();
+      if (activeToken && !isTokenExpired(activeToken)) {
         await authApi.logout();
       }
     } catch {
       // Proceed with local sign-out even if server request fails
     } finally {
+      setSessionNotice('');
       clearSession();
     }
   }, [clearSession]);
@@ -103,12 +202,16 @@ export function AuthProvider({ children }) {
     return currentUser;
   }, []);
 
+  const isAuthenticated = Boolean(user && token && !isTokenExpired(token));
+
   const value = useMemo(
     () => ({
       user,
       token,
-      isAuthenticated: Boolean(user && token),
+      isAuthenticated,
       isInitializing,
+      sessionNotice,
+      clearSessionNotice,
       register,
       login,
       loginWithGoogle,
@@ -119,7 +222,10 @@ export function AuthProvider({ children }) {
     [
       user,
       token,
+      isAuthenticated,
       isInitializing,
+      sessionNotice,
+      clearSessionNotice,
       register,
       login,
       loginWithGoogle,

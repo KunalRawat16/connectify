@@ -15,7 +15,11 @@ from app.services.user_service import (
 )
 from app.websocket.manager import manager
 
-router = APIRouter(prefix="/api/users", tags=["Users & Profile"])
+router = APIRouter(
+    prefix="/api/users",
+    tags=["Users & Profile"],
+    dependencies=[Depends(get_current_user)],
+)
 
 
 @router.get("/me", response_model=UserResponse)

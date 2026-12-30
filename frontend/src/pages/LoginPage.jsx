@@ -4,13 +4,14 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AuthLayout } from '../components/AuthLayout';
 import { GoogleSignInButton } from '../components/GoogleSignInButton';
 import { PasswordField } from '../components/PasswordField';
+import { resolveSafeRedirect } from '../components/ProtectedRoute';
 import { useAuth } from '../context/AuthContext';
 
 export function LoginPage() {
-  const { login, loginWithGoogle } = useAuth();
+  const { login, loginWithGoogle, sessionNotice, clearSessionNotice } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const redirectTo = location.state?.from?.pathname || '/';
+  const redirectTo = resolveSafeRedirect(location.state?.from);
 
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
@@ -32,6 +33,7 @@ export function LoginPage() {
     event.preventDefault();
     setSubmitAttempted(true);
     setServerError('');
+    clearSessionNotice();
 
     if (identifierError) {
       identifierRef.current?.focus();
@@ -55,6 +57,7 @@ export function LoginPage() {
 
   async function handleGoogleSuccess(credential) {
     setServerError('');
+    clearSessionNotice();
     setIsSubmitting(true);
     try {
       await loginWithGoogle(credential);
@@ -75,6 +78,7 @@ export function LoginPage() {
           Don&apos;t have an account?{' '}
           <Link
             to="/register"
+            state={location.state}
             className="font-medium text-indigo-600 hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 rounded"
           >
             Create an account
@@ -82,6 +86,20 @@ export function LoginPage() {
         </>
       }
     >
+      {sessionNotice && !serverError && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="mb-5 flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-3 text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-200"
+        >
+          <AlertCircle
+            className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400"
+            aria-hidden="true"
+          />
+          <span>{sessionNotice}</span>
+        </div>
+      )}
+
       {serverError && (
         <div
           role="alert"

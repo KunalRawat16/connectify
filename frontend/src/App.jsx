@@ -1,7 +1,11 @@
 import { GoogleOAuthProvider } from '@react-oauth/google';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { isGoogleAuthConfigured } from './components/GoogleSignInButton';
-import { ProtectedRoute } from './components/ProtectedRoute';
+import {
+  ProtectedRoute,
+  SessionLoadingScreen,
+  resolveSafeRedirect,
+} from './components/ProtectedRoute';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { WebSocketProvider } from './context/WebSocketContext';
@@ -12,8 +16,12 @@ import { RegisterPage } from './pages/RegisterPage';
 
 function GuestOnlyRoute({ children }) {
   const { isAuthenticated, isInitializing } = useAuth();
-  if (!isInitializing && isAuthenticated) {
-    return <Navigate to="/" replace />;
+  const location = useLocation();
+  if (isInitializing) {
+    return <SessionLoadingScreen />;
+  }
+  if (isAuthenticated) {
+    return <Navigate to={resolveSafeRedirect(location.state?.from)} replace />;
   }
   return children;
 }

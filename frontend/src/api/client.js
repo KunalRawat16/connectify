@@ -1,5 +1,51 @@
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000').replace(/\/$/, '');
-const TOKEN_STORAGE_KEY = 'connectify_access_token';
+export const TOKEN_STORAGE_KEY = 'connectify_access_token';
+
+const unauthorizedListeners = new Set();
+
+export function onUnauthorized(listener) {
+  unauthorizedListeners.add(listener);
+  return () => {
+    unauthorizedListeners.delete(listener);
+  };
+}
+
+export function notifyUnauthorized(reason = 'Your session has expired. Please sign in again.') {
+  unauthorizedListeners.forEach((listener) => {
+    try {
+      listener(reason);
+    } catch {
+      // Isolate subscriber errors
+    }
+  });
+}
+
+export function parseJwtPayload(token) {
+  if (!token || typeof token !== 'string') return null;
+  const parts = token.split('.');
+  if (parts.length !== 3) return null;
+  try {
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=');
+    return JSON.parse(atob(padded));
+  } catch {
+    return null;
+  }
+}
+
+export function getTokenExpiresAtMs(token) {
+  const payload = parseJwtPayload(token);
+  if (!payload || typeof payload.exp !== 'number') return null;
+  return payload.exp * 1000;
+}
+
+export function isTokenExpired(token, skewMs = 0) {
+  const payload = parseJwtPayload(token);
+  if (!payload || !payload.sub || typeof payload.exp !== 'number') {
+    return true;
+  }
+  return payload.exp * 1000 <= Date.now() + skewMs;
+}
 
 export function resolveAttachmentUrl(attachmentUrl) {
   if (!attachmentUrl) return '';
@@ -50,6 +96,12 @@ function extractErrorMessage(data, fallback) {
 export async function apiRequest(path, options = {}) {
   const { method = 'GET', body, token = getStoredToken(), headers = {} } = options;
 
+  if (token && isTokenExpired(token)) {
+    const expiredMessage = 'Your session has expired. Please sign in again.';
+    notifyUnauthorized(expiredMessage);
+    throw new ApiError(expiredMessage, 401);
+  }
+
   const requestHeaders = {
     ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -79,11 +131,11 @@ export async function apiRequest(path, options = {}) {
   }
 
   if (!response.ok) {
-    throw new ApiError(
-      extractErrorMessage(data, `Request failed with status ${response.status}.`),
-      response.status,
-      data,
-    );
+    const message = extractErrorMessage(data, `Request failed with status ${response.status}.`);
+    if (response.status === 401 && token) {
+      notifyUnauthorized('Your session has expired. Please sign in again.');
+    }
+    throw new ApiError(message, response.status, data);
   }
 
   return data;
@@ -204,14 +256,19 @@ export const uploadsApi = {
   uploadFile: (file, onProgress) =>
     new Promise((resolve, reject) => {
       const token = getStoredToken();
+      if (!token || isTokenExpired(token)) {
+        const expiredMessage = 'Your session has expired. Please sign in again.';
+        notifyUnauthorized(expiredMessage);
+        reject(new ApiError(expiredMessage, 401));
+        return;
+      }
+
       const formData = new FormData();
       formData.append('file', file);
 
       const xhr = new XMLHttpRequest();
       xhr.open('POST', `${API_BASE_URL}/api/uploads`);
-      if (token) {
-        xhr.setRequestHeader('Authorization', `Bearer ${token}`);
-      }
+      xhr.setRequestHeader('Authorization', `Bearer ${token}`);
 
       xhr.upload.onprogress = (event) => {
         if (event.lengthComputable && onProgress) {
@@ -229,6 +286,9 @@ export const uploadsApi = {
         if (xhr.status >= 200 && xhr.status < 300) {
           resolve(data);
         } else {
+          if (xhr.status === 401) {
+            notifyUnauthorized('Your session has expired. Please sign in again.');
+          }
           reject(
             new ApiError(
               extractErrorMessage(data, `Upload failed with status ${xhr.status}.`),

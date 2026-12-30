@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { notifyUnauthorized } from '../api/client';
 import { useAuth } from './AuthContext';
 
 const WS_BASE_URL = (import.meta.env.VITE_WS_BASE_URL || 'ws://localhost:8000').replace(/\/$/, '');
@@ -115,6 +116,9 @@ export function WebSocketProvider({ children }) {
         }
         if (isDisposed || event.code === 1008 || event.code === 1000) {
           setStatus('disconnected');
+          if (!isDisposed && event.code === 1008) {
+            notifyUnauthorized('Your session has expired. Please sign in again.');
+          }
           return;
         }
 

@@ -37,6 +37,7 @@ def create_access_token(subject: str, extra_claims: dict[str, Any] | None = None
     expire = now + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     payload: dict[str, Any] = {
         "sub": subject,
+        "type": "access",
         "iat": int(now.timestamp()),
         "exp": int(expire.timestamp()),
     }
@@ -48,7 +49,7 @@ def create_access_token(subject: str, extra_claims: dict[str, Any] | None = None
 def decode_access_token(token: str) -> dict[str, Any]:
     """Decode and validate a Connectify JWT access token."""
     try:
-        return jwt.decode(
+        payload = jwt.decode(
             token,
             settings.JWT_SECRET_KEY,
             algorithms=[settings.JWT_ALGORITHM],
@@ -56,6 +57,12 @@ def decode_access_token(token: str) -> dict[str, Any]:
         )
     except jwt.PyJWTError as exc:
         raise InvalidTokenError("Invalid or expired authentication token.") from exc
+
+    token_type = payload.get("type")
+    if token_type is not None and token_type != "access":
+        raise InvalidTokenError("Invalid authentication token type.")
+
+    return payload
 
 
 def verify_google_id_token(credential: str) -> dict[str, Any]:
