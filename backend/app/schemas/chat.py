@@ -13,6 +13,54 @@ class DirectConversationCreate(BaseModel):
     recipient_id: uuid.UUID
 
 
+class GroupConversationCreate(BaseModel):
+    """Request to create a named group conversation with selected members."""
+
+    name: str = Field(..., min_length=1, max_length=100)
+    member_ids: list[uuid.UUID] = Field(..., min_length=1)
+
+    @field_validator("name")
+    @classmethod
+    def clean_name(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Group name cannot be empty.")
+        return cleaned
+
+
+class GroupConversationUpdate(BaseModel):
+    """Request to rename a group conversation."""
+
+    name: str = Field(..., min_length=1, max_length=100)
+
+    @field_validator("name")
+    @classmethod
+    def clean_name(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Group name cannot be empty.")
+        return cleaned
+
+
+class GroupMembersAddRequest(BaseModel):
+    """Request to add one or more users to a group conversation."""
+
+    member_ids: list[uuid.UUID] = Field(..., min_length=1)
+
+
+class GroupMemberProfile(BaseModel):
+    """Member entry inside a group conversation."""
+
+    id: uuid.UUID
+    username: str
+    display_name: str
+    avatar_url: str | None = None
+    is_online: bool
+    last_seen: datetime
+    role: str = "member"
+    last_read_at: datetime | None = None
+
+
 class MessageCreate(BaseModel):
     """Request payload for creating a text, image, or file chat message."""
 
@@ -41,6 +89,9 @@ class MessageResponse(BaseModel):
     id: uuid.UUID
     conversation_id: uuid.UUID
     sender_id: uuid.UUID
+    sender_display_name: str | None = None
+    sender_username: str | None = None
+    sender_avatar_url: str | None = None
     content: str
     message_type: str
     attachment_url: str | None = None
@@ -59,6 +110,7 @@ class ConversationPreviewMessage(BaseModel):
 
     id: uuid.UUID
     sender_id: uuid.UUID
+    sender_display_name: str | None = None
     content: str
     message_type: str
     attachment_name: str | None = None
@@ -74,10 +126,13 @@ class ConversationResponse(BaseModel):
     id: uuid.UUID
     is_group: bool
     name: str | None = None
+    created_by: uuid.UUID | None = None
     created_at: datetime
     updated_at: datetime
     other_user: UserPublicProfile | None = None
     other_last_read_at: datetime | None = None
+    member_count: int = 2
+    members: list[GroupMemberProfile] = Field(default_factory=list)
     last_message: ConversationPreviewMessage | None = None
     unread_count: int = 0
 

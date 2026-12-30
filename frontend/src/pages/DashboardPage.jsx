@@ -6,6 +6,7 @@ import {
   LogOut,
   MessageSquare,
   MessageSquarePlus,
+  Plus,
   Users,
   Wifi,
   WifiOff,
@@ -14,6 +15,8 @@ import {
 import { Link } from 'react-router-dom';
 import { conversationsApi } from '../api/client';
 import { ChatWindow } from '../components/ChatWindow';
+import { CreateGroupModal } from '../components/CreateGroupModal';
+import { GroupInfoModal } from '../components/GroupInfoModal';
 import { UserAvatar } from '../components/UserAvatar';
 import { UserDirectory } from '../components/UserDirectory';
 import { useAuth } from '../context/AuthContext';
@@ -38,6 +41,8 @@ export function DashboardPage() {
   const [isLoadingOlder, setIsLoadingOlder] = useState(false);
   const [typingByConv, setTypingByConv] = useState({});
   const [toastNotification, setToastNotification] = useState(null);
+  const [isCreateGroupOpen, setIsCreateGroupOpen] = useState(false);
+  const [isGroupInfoOpen, setIsGroupInfoOpen] = useState(false);
 
   useMinuteTick(true);
 
@@ -58,11 +63,16 @@ export function DashboardPage() {
       const list = await conversationsApi.list();
       const snapshotSet = onlineUserIdsRef.current;
       setConversations(
-        list.map((conv) =>
-          conv.other_user && snapshotSet.has(conv.other_user.id)
-            ? { ...conv, other_user: { ...conv.other_user, is_online: true } }
-            : conv,
-        ),
+        list.map((conv) => ({
+          ...conv,
+          other_user:
+            conv.other_user && snapshotSet.has(conv.other_user.id)
+              ? { ...conv.other_user, is_online: true }
+              : conv.other_user,
+          members: (conv.members || []).map((m) =>
+            snapshotSet.has(m.id) ? { ...m, is_online: true } : m,
+          ),
+        })),
       );
     } catch {
       // Keep existing state on transient errors
@@ -251,8 +261,13 @@ export function DashboardPage() {
 
         if (isFromOther) {
           sendEvent({ type: 'ack_delivered', message_id: incoming.id });
-          clearTimeout(typingTimersRef.current[convId]);
-          setTypingByConv((prev) => ({ ...prev, [convId]: false }));
+          setTypingByConv((prev) => {
+            const convMap = prev[convId];
+            if (!convMap || !convMap[incoming.sender_id]) return prev;
+            const nextMap = { ...convMap };
+            delete nextMap[incoming.sender_id];
+            return { ...prev, [convId]: nextMap };
+          });
 
           if (!shouldMarkSeenNow) {
             const matchedConv = conversationsRef.current.find((c) => c.id === convId);
@@ -262,14 +277,39 @@ export function DashboardPage() {
                 : incoming.attachment_name
                   ? `Sent ${incoming.attachment_name}`
                   : 'Sent an attachment';
+            const title = matchedConv?.is_group
+              ? `${incoming.sender_display_name || 'Member'} in ${matchedConv.name}`
+              : matchedConv?.other_user?.display_name ||
+                incoming.sender_display_name ||
+                'New message';
             setToastNotification({
               conversationId: convId,
-              senderName: matchedConv?.other_user?.display_name || 'New message',
+              senderName: title,
               content: incoming.content || fallbackPreview,
             });
             clearTimeout(toastTimerRef.current);
             toastTimerRef.current = setTimeout(() => setToastNotification(null), 5000);
           }
+        }
+      } else if (event.type === 'conversation_updated' && event.conversation) {
+        const updatedConv = event.conversation;
+        setConversations((prev) => {
+          const exists = prev.some((c) => c.id === updatedConv.id);
+          const next = exists
+            ? prev.map((c) => (c.id === updatedConv.id ? updatedConv : c))
+            : [updatedConv, ...prev];
+          return [...next].sort(
+            (a, b) =>
+              (parseServerDate(b.updated_at)?.getTime() || 0) -
+              (parseServerDate(a.updated_at)?.getTime() || 0),
+          );
+        });
+      } else if (event.type === 'conversation_removed' && event.conversation_id) {
+        const removedId = event.conversation_id;
+        setConversations((prev) => prev.filter((c) => c.id !== removedId));
+        if (activeConversationIdRef.current === removedId) {
+          setActiveConversationId(null);
+          setIsGroupInfoOpen(false);
         }
       } else if (event.type === 'delivery_receipt') {
         const convId = event.conversation_id;
@@ -326,18 +366,17 @@ export function DashboardPage() {
         const onlineSet = new Set(event.online_user_ids);
         setConversations((prev) =>
           prev.map((conv) => {
-            if (!conv.other_user) return conv;
-            const isOnlineNow = onlineSet.has(conv.other_user.id);
-            if (!isOnlineNow) {
-              clearTimeout(typingTimersRef.current[conv.id]);
-              setTypingByConv((t) => ({ ...t, [conv.id]: false }));
-            }
+            const nextOther = conv.other_user
+              ? { ...conv.other_user, is_online: onlineSet.has(conv.other_user.id) }
+              : null;
+            const nextMembers = (conv.members || []).map((m) => ({
+              ...m,
+              is_online: m.id === user?.id ? true : onlineSet.has(m.id),
+            }));
             return {
               ...conv,
-              other_user: {
-                ...conv.other_user,
-                is_online: isOnlineNow,
-              },
+              other_user: nextOther,
+              members: nextMembers,
             };
           }),
         );
@@ -345,32 +384,73 @@ export function DashboardPage() {
         const wentOffline = !event.is_online;
         setConversations((prev) =>
           prev.map((conv) => {
-            if (conv.other_user?.id !== event.user_id) return conv;
+            const matchesOther = conv.other_user?.id === event.user_id;
+            const matchesMember = (conv.members || []).some((m) => m.id === event.user_id);
+            if (!matchesOther && !matchesMember) return conv;
+
             if (wentOffline) {
-              clearTimeout(typingTimersRef.current[conv.id]);
-              setTypingByConv((t) => ({ ...t, [conv.id]: false }));
+              const timerKey = `${conv.id}:${event.user_id}`;
+              clearTimeout(typingTimersRef.current[timerKey]);
+              setTypingByConv((t) => {
+                const map = t[conv.id];
+                if (!map || !map[event.user_id]) return t;
+                const nextMap = { ...map };
+                delete nextMap[event.user_id];
+                return { ...t, [conv.id]: nextMap };
+              });
             }
+
             return {
               ...conv,
-              other_user: {
-                ...conv.other_user,
-                is_online: Boolean(event.is_online),
-                last_seen: event.last_seen || conv.other_user.last_seen,
-              },
+              other_user: matchesOther
+                ? {
+                    ...conv.other_user,
+                    is_online: Boolean(event.is_online),
+                    last_seen: event.last_seen || conv.other_user.last_seen,
+                  }
+                : conv.other_user,
+              members: (conv.members || []).map((m) =>
+                m.id === event.user_id
+                  ? {
+                      ...m,
+                      is_online: Boolean(event.is_online),
+                      last_seen: event.last_seen || m.last_seen,
+                    }
+                  : m,
+              ),
             };
           }),
         );
       } else if (event.type === 'typing') {
         const convId = event.conversation_id;
-        if (!convId || event.user_id === user?.id) return;
+        const senderId = event.user_id;
+        if (!convId || !senderId || senderId === user?.id) return;
 
-        clearTimeout(typingTimersRef.current[convId]);
+        const timerKey = `${convId}:${senderId}`;
+        clearTimeout(typingTimersRef.current[timerKey]);
         const active = Boolean(event.is_typing);
-        setTypingByConv((prev) => ({ ...prev, [convId]: active }));
+        const senderName = event.user_name || 'Someone';
+
+        setTypingByConv((prev) => {
+          const currentMap = prev[convId] || {};
+          if (active) {
+            return { ...prev, [convId]: { ...currentMap, [senderId]: senderName } };
+          }
+          if (!currentMap[senderId]) return prev;
+          const nextMap = { ...currentMap };
+          delete nextMap[senderId];
+          return { ...prev, [convId]: nextMap };
+        });
 
         if (active) {
-          typingTimersRef.current[convId] = setTimeout(() => {
-            setTypingByConv((prev) => ({ ...prev, [convId]: false }));
+          typingTimersRef.current[timerKey] = setTimeout(() => {
+            setTypingByConv((prev) => {
+              const currentMap = prev[convId];
+              if (!currentMap || !currentMap[senderId]) return prev;
+              const nextMap = { ...currentMap };
+              delete nextMap[senderId];
+              return { ...prev, [convId]: nextMap };
+            });
           }, 4000);
         }
       } else if (event.type === 'read_receipt') {
@@ -686,7 +766,22 @@ export function DashboardPage() {
             </div>
 
             {sidebarTab === 'chats' ? (
-              <div className="flex-1 overflow-y-auto p-2.5 space-y-1">
+              <div className="flex flex-1 flex-col min-h-0">
+                <div className="flex items-center justify-between border-b border-slate-800/80 px-3 py-2">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                    Conversations
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setIsCreateGroupOpen(true)}
+                    className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-indigo-600/20 px-2.5 py-1 text-xs font-semibold text-indigo-300 hover:bg-indigo-600/35 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 transition-colors"
+                  >
+                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>New group</span>
+                  </button>
+                </div>
+
+                <div className="flex-1 overflow-y-auto p-2.5 space-y-1">
                 {isLoadingConversations ? (
                   <div className="flex items-center justify-center gap-2 py-12 text-sm text-slate-400">
                     <Loader2 className="h-4 w-4 animate-spin text-indigo-400" aria-hidden="true" />
@@ -702,31 +797,55 @@ export function DashboardPage() {
                       No conversations yet
                     </p>
                     <p className="mt-1 text-xs text-slate-400">
-                      Find a registered user to start your first 1-on-1 chat.
+                      Start a 1-on-1 chat or create a group conversation.
                     </p>
-                    <button
-                      type="button"
-                      onClick={() => setSidebarTab('people')}
-                      className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-400"
-                    >
-                      <Users className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Find people</span>
-                    </button>
+                    <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setSidebarTab('people')}
+                        className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-400"
+                      >
+                        <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Find people</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setIsCreateGroupOpen(true)}
+                        className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-400"
+                      >
+                        <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>New group</span>
+                      </button>
+                    </div>
                   </div>
                 ) : (
                   conversations.map((conv) => {
+                    const isGroup = Boolean(conv.is_group);
                     const other = conv.other_user;
+                    const title = isGroup
+                      ? conv.name || 'Group Chat'
+                      : other?.display_name || 'Unknown user';
                     const isActive = conv.id === activeConversationId;
-                    const isTyping = Boolean(typingByConv[conv.id]);
+                    const typingNames = Object.values(typingByConv[conv.id] || {});
+                    const isTyping = typingNames.length > 0;
                     const lastMsg = conv.last_message;
                     const isOwnLastMsg = Boolean(lastMsg && lastMsg.sender_id === user?.id);
+                    const isSystemLastMsg = lastMsg?.message_type === 'system';
                     const lastMsgDate = parseServerDate(lastMsg?.created_at);
                     const otherReadDate = parseServerDate(conv.other_last_read_at);
                     const isLastSeen =
                       isOwnLastMsg &&
+                      !isSystemLastMsg &&
                       Boolean(otherReadDate && lastMsgDate && otherReadDate >= lastMsgDate);
-                    const isLastDelivered = isOwnLastMsg && Boolean(lastMsg?.delivered_at);
-                    const previewPrefix = isOwnLastMsg ? 'You: ' : '';
+                    const isLastDelivered =
+                      isOwnLastMsg && !isSystemLastMsg && Boolean(lastMsg?.delivered_at);
+                    const previewPrefix = isSystemLastMsg
+                      ? ''
+                      : isOwnLastMsg
+                        ? 'You: '
+                        : isGroup && lastMsg?.sender_display_name
+                          ? `${lastMsg.sender_display_name}: `
+                          : '';
 
                     return (
                       <button
@@ -735,8 +854,8 @@ export function DashboardPage() {
                         onClick={() => handleSelectConversation(conv)}
                         aria-label={
                           conv.unread_count > 0
-                            ? `${other?.display_name || 'Chat'}, ${conv.unread_count} unread`
-                            : other?.display_name || 'Chat'
+                            ? `${title}, ${conv.unread_count} unread`
+                            : title
                         }
                         className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 ${
                           isActive
@@ -744,36 +863,48 @@ export function DashboardPage() {
                             : 'hover:bg-slate-800/60'
                         }`}
                       >
-                        <UserAvatar
-                          displayName={other?.display_name}
-                          username={other?.username}
-                          avatarUrl={other?.avatar_url}
-                          isOnline={other?.is_online}
-                          size="md"
-                          showStatus
-                        />
+                        {isGroup ? (
+                          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-indigo-600/20 text-indigo-300 ring-2 ring-indigo-500/35">
+                            <Users className="h-5 w-5" aria-hidden="true" />
+                          </div>
+                        ) : (
+                          <UserAvatar
+                            displayName={other?.display_name}
+                            username={other?.username}
+                            avatarUrl={other?.avatar_url}
+                            isOnline={other?.is_online}
+                            size="md"
+                            showStatus
+                          />
+                        )}
 
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex min-w-0 items-center gap-1.5">
                               <p className="truncate text-sm font-semibold text-white">
-                                {other?.display_name || 'Unknown user'}
+                                {title}
                               </p>
-                              <span
-                                title={
-                                  other?.is_online
-                                    ? 'Online now'
-                                    : formatExactDateTime(other?.last_seen) ||
-                                      formatLastSeen(other?.last_seen)
-                                }
-                                className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-medium ${
-                                  other?.is_online
-                                    ? 'bg-emerald-500/15 text-emerald-300'
-                                    : 'bg-slate-800 text-slate-400'
-                                }`}
-                              >
-                                {other?.is_online ? 'Online' : 'Offline'}
-                              </span>
+                              {isGroup ? (
+                                <span className="shrink-0 rounded-full bg-indigo-500/15 px-1.5 py-0.5 text-[10px] font-medium text-indigo-300">
+                                  {conv.member_count || (conv.members || []).length}
+                                </span>
+                              ) : (
+                                <span
+                                  title={
+                                    other?.is_online
+                                      ? 'Online now'
+                                      : formatExactDateTime(other?.last_seen) ||
+                                        formatLastSeen(other?.last_seen)
+                                  }
+                                  className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-medium ${
+                                    other?.is_online
+                                      ? 'bg-emerald-500/15 text-emerald-300'
+                                      : 'bg-slate-800 text-slate-400'
+                                  }`}
+                                >
+                                  {other?.is_online ? 'Online' : 'Offline'}
+                                </span>
+                              )}
                             </div>
                             <time
                               dateTime={
@@ -799,10 +930,12 @@ export function DashboardPage() {
                               }`}
                             >
                               {isTyping ? (
-                                <span className="font-medium text-indigo-400">typing…</span>
+                                <span className="font-medium text-indigo-400">
+                                  {isGroup ? `${typingNames[0]} is typing…` : 'typing…'}
+                                </span>
                               ) : lastMsg ? (
                                 <>
-                                  {isOwnLastMsg && (
+                                  {isOwnLastMsg && !isSystemLastMsg && (
                                     <span
                                       aria-label={
                                         isLastSeen
@@ -842,9 +975,11 @@ export function DashboardPage() {
                                 </>
                               ) : (
                                 <span>
-                                  {other?.is_online
-                                    ? 'No messages yet'
-                                    : formatLastSeen(other?.last_seen)}
+                                  {isGroup
+                                    ? `${conv.member_count || 0} members`
+                                    : other?.is_online
+                                      ? 'No messages yet'
+                                      : formatLastSeen(other?.last_seen)}
                                 </span>
                               )}
                             </p>
@@ -859,6 +994,7 @@ export function DashboardPage() {
                     );
                   })
                 )}
+                </div>
               </div>
             ) : (
               <div className="flex-1 min-h-0">
@@ -885,11 +1021,12 @@ export function DashboardPage() {
                 hasMore={Boolean(paginationByConv[activeConversation.id]?.hasMore)}
                 isLoadingMessages={isLoadingMessages}
                 isLoadingOlder={isLoadingOlder}
-                isOtherTyping={Boolean(typingByConv[activeConversation.id])}
+                typingUserNames={Object.values(typingByConv[activeConversation.id] || {})}
                 onLoadOlder={handleLoadOlderMessages}
                 onSendMessage={handleSendMessage}
                 onRetryMessage={handleRetryMessage}
                 onTypingChange={handleTypingChange}
+                onOpenGroupInfo={() => setIsGroupInfoOpen(true)}
                 onBack={() => setActiveConversationId(null)}
               />
             ) : (
@@ -898,25 +1035,66 @@ export function DashboardPage() {
                   <MessageSquare className="h-8 w-8 text-indigo-400" aria-hidden="true" />
                 </div>
                 <h1 className="mt-4 text-xl font-semibold text-white">
-                  Your 1-on-1 messages
+                  Your Connectify conversations
                 </h1>
                 <p className="mt-1.5 max-w-sm text-sm text-slate-400">
-                  Select an existing conversation on the left, or search registered users to start
-                  a real-time direct chat.
+                  Select an existing conversation on the left, find a person for 1-on-1 chat, or
+                  start a group conversation.
                 </p>
-                <button
-                  type="button"
-                  onClick={() => setSidebarTab('people')}
-                  className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-600/25 hover:bg-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-400"
-                >
-                  <Users className="h-4 w-4" aria-hidden="true" />
-                  <span>Find people to message</span>
-                </button>
+                <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setSidebarTab('people')}
+                    className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-600/25 hover:bg-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-400"
+                  >
+                    <Users className="h-4 w-4" aria-hidden="true" />
+                    <span>Find people</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsCreateGroupOpen(true)}
+                    className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-700 bg-slate-800/90 px-5 py-2.5 text-sm font-semibold text-slate-100 hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-400"
+                  >
+                    <Plus className="h-4 w-4" aria-hidden="true" />
+                    <span>Create group</span>
+                  </button>
+                </div>
               </div>
             )}
           </main>
         </div>
       </div>
+
+      <CreateGroupModal
+        isOpen={isCreateGroupOpen}
+        onClose={() => setIsCreateGroupOpen(false)}
+        onCreated={(created) => {
+          setConversations((prev) => {
+            const exists = prev.some((c) => c.id === created.id);
+            return exists ? prev : [created, ...prev];
+          });
+          setActiveConversationId(created.id);
+          setSidebarTab('chats');
+        }}
+      />
+
+      {activeConversation?.is_group && (
+        <GroupInfoModal
+          isOpen={isGroupInfoOpen}
+          conversation={activeConversation}
+          currentUser={user}
+          onClose={() => setIsGroupInfoOpen(false)}
+          onUpdated={(updated) => {
+            setConversations((prev) =>
+              prev.map((c) => (c.id === updated.id ? updated : c)),
+            );
+          }}
+          onLeftGroup={(removedId) => {
+            setConversations((prev) => prev.filter((c) => c.id !== removedId));
+            setActiveConversationId(null);
+          }}
+        />
+      )}
 
       {toastNotification && (
         <div

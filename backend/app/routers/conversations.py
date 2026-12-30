@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -10,22 +10,55 @@ from app.models.user import User
 from app.schemas.chat import (
     ConversationResponse,
     DirectConversationCreate,
+    GroupConversationCreate,
+    GroupConversationUpdate,
+    GroupMembersAddRequest,
     MarkReadResponse,
     MessageCreate,
     MessageListResponse,
     MessageResponse,
 )
 from app.services.chat_service import (
+    add_group_members,
+    create_group_conversation,
     create_message,
+    get_conversation_detail,
     get_conversation_member_ids,
     get_conversation_messages,
     get_or_create_direct_conversation,
     list_user_conversations,
     mark_conversation_read,
+    remove_group_member,
+    update_group_conversation,
 )
 from app.websocket.manager import manager
 
 router = APIRouter(prefix="/api/conversations", tags=["Conversations & Messaging"])
+
+
+async def _broadcast_group_update(
+    serialized_by_user: dict[uuid.UUID, ConversationResponse],
+    system_message: MessageResponse | None,
+    recipient_ids: list[uuid.UUID],
+) -> None:
+    for uid in recipient_ids:
+        conv_payload = serialized_by_user.get(uid)
+        if conv_payload:
+            await manager.send_to_user(
+                uid,
+                {
+                    "type": "conversation_updated",
+                    "conversation": conv_payload.model_dump(mode="json"),
+                },
+            )
+    if system_message is not None:
+        await manager.send_to_users(
+            recipient_ids,
+            {
+                "type": "new_message",
+                "message": system_message.model_dump(mode="json"),
+            },
+        )
 
 
 @router.get("", response_model=list[ConversationResponse])
@@ -47,6 +80,101 @@ def create_or_get_direct_conversation(
     return get_or_create_direct_conversation(db, current_user, payload.recipient_id)
 
 
+@router.post("/group", response_model=ConversationResponse, status_code=status.HTTP_201_CREATED)
+async def create_group(
+    payload: GroupConversationCreate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> ConversationResponse:
+    """Create a named group conversation and notify all members in real time."""
+    serialized_by_user, system_msg, member_ids = create_group_conversation(
+        db,
+        current_user=current_user,
+        name=payload.name,
+        member_ids=payload.member_ids,
+    )
+    other_ids = [uid for uid in member_ids if uid != current_user.id]
+    await _broadcast_group_update(serialized_by_user, system_msg, other_ids)
+    return serialized_by_user[current_user.id]
+
+
+@router.get("/{conversation_id}", response_model=ConversationResponse)
+def get_conversation(
+    conversation_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> ConversationResponse:
+    """Retrieve a single conversation's details and member list."""
+    return get_conversation_detail(db, conversation_id, current_user.id)
+
+
+@router.patch("/{conversation_id}", response_model=ConversationResponse)
+async def rename_group(
+    conversation_id: uuid.UUID,
+    payload: GroupConversationUpdate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> ConversationResponse:
+    """Rename a group conversation (admin only)."""
+    serialized_by_user, system_msg, member_ids = update_group_conversation(
+        db,
+        conversation_id=conversation_id,
+        current_user=current_user,
+        name=payload.name,
+    )
+    await _broadcast_group_update(serialized_by_user, system_msg, member_ids)
+    return serialized_by_user[current_user.id]
+
+
+@router.post("/{conversation_id}/members", response_model=ConversationResponse)
+async def add_members(
+    conversation_id: uuid.UUID,
+    payload: GroupMembersAddRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> ConversationResponse:
+    """Add members to a group conversation (admin only)."""
+    serialized_by_user, system_msg, member_ids = add_group_members(
+        db,
+        conversation_id=conversation_id,
+        current_user=current_user,
+        member_ids=payload.member_ids,
+    )
+    await _broadcast_group_update(serialized_by_user, system_msg, member_ids)
+    return serialized_by_user[current_user.id]
+
+
+@router.delete("/{conversation_id}/members/{user_id}", response_model=ConversationResponse | None)
+async def remove_member_or_leave(
+    conversation_id: uuid.UUID,
+    user_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> ConversationResponse | Response:
+    """Leave a group or (for admins) remove another member."""
+    serialized_by_user, system_msg, remaining_ids = remove_group_member(
+        db,
+        conversation_id=conversation_id,
+        current_user=current_user,
+        target_user_id=user_id,
+    )
+
+    await manager.send_to_user(
+        user_id,
+        {
+            "type": "conversation_removed",
+            "conversation_id": str(conversation_id),
+        },
+    )
+
+    if remaining_ids:
+        await _broadcast_group_update(serialized_by_user, system_msg, remaining_ids)
+
+    if current_user.id in serialized_by_user:
+        return serialized_by_user[current_user.id]
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
 @router.get("/{conversation_id}/messages", response_model=MessageListResponse)
 def list_messages(
     conversation_id: uuid.UUID,
@@ -65,7 +193,11 @@ def list_messages(
     )
 
 
-@router.post("/{conversation_id}/messages", response_model=MessageResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/{conversation_id}/messages",
+    response_model=MessageResponse,
+    status_code=status.HTTP_201_CREATED,
+)
 async def post_message(
     conversation_id: uuid.UUID,
     payload: MessageCreate,
@@ -105,7 +237,7 @@ async def mark_read(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> MarkReadResponse:
-    """Mark all messages in the conversation as read and notify the other participant."""
+    """Mark all messages in the conversation as read and notify participants."""
     receipt, member_ids = mark_conversation_read(db, conversation_id, current_user.id)
     await manager.send_to_users(
         member_ids,

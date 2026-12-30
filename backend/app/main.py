@@ -29,6 +29,13 @@ async def lifespan(_: FastAPI):
             col_type = "TIMESTAMPTZ" if engine.dialect.name == "postgresql" else "TIMESTAMP"
             with engine.begin() as conn:
                 conn.execute(text(f"ALTER TABLE messages ADD COLUMN delivered_at {col_type}"))
+    if "conversation_members" in inspector.get_table_names():
+        member_columns = {col["name"] for col in inspector.get_columns("conversation_members")}
+        if "role" not in member_columns:
+            with engine.begin() as conn:
+                conn.execute(
+                    text("ALTER TABLE conversation_members ADD COLUMN role VARCHAR(20) NOT NULL DEFAULT 'member'")
+                )
     # Clear stale online flags left behind by an abrupt server restart
     with engine.begin() as conn:
         conn.execute(text("UPDATE users SET is_online = FALSE WHERE is_online = TRUE"))

@@ -138,6 +138,31 @@ export const conversationsApi = {
       body: { recipient_id: recipientId },
     }),
 
+  createGroup: ({ name, memberIds }) =>
+    apiRequest('/api/conversations/group', {
+      method: 'POST',
+      body: { name, member_ids: memberIds },
+    }),
+
+  getById: (conversationId) => apiRequest(`/api/conversations/${conversationId}`),
+
+  renameGroup: (conversationId, name) =>
+    apiRequest(`/api/conversations/${conversationId}`, {
+      method: 'PATCH',
+      body: { name },
+    }),
+
+  addGroupMembers: (conversationId, memberIds) =>
+    apiRequest(`/api/conversations/${conversationId}/members`, {
+      method: 'POST',
+      body: { member_ids: memberIds },
+    }),
+
+  removeGroupMember: (conversationId, userId) =>
+    apiRequest(`/api/conversations/${conversationId}/members/${userId}`, {
+      method: 'DELETE',
+    }),
+
   getMessages: (conversationId, { limit = 50, before } = {}) => {
     const params = new URLSearchParams();
     params.set('limit', String(limit));

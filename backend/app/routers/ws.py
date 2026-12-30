@@ -47,10 +47,11 @@ async def websocket_endpoint(websocket: WebSocket) -> None:
         return
 
     with SessionLocal() as db:
-        user_exists = db.scalar(select(User.id).where(User.id == user_id))
-        if not user_exists:
+        user_record = db.scalar(select(User).where(User.id == user_id))
+        if not user_record:
             await websocket.close(code=status.WS_1008_POLICY_VIOLATION, reason="User not found")
             return
+        user_display_name = user_record.display_name
 
     was_offline = await manager.connect(user_id, websocket)
     if was_offline:
@@ -203,6 +204,7 @@ async def websocket_endpoint(websocket: WebSocket) -> None:
                         "type": "typing",
                         "conversation_id": str(conversation_id),
                         "user_id": str(user_id),
+                        "user_name": user_display_name,
                         "is_typing": is_typing,
                     },
                     exclude_user_id=user_id,

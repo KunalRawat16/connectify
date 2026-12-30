@@ -12,6 +12,7 @@ import {
   RotateCw,
   Send,
   Upload,
+  Users,
   X,
 } from 'lucide-react';
 import { resolveAttachmentUrl, uploadsApi } from '../api/client';
@@ -43,11 +44,12 @@ export function ChatWindow({
   hasMore,
   isLoadingMessages,
   isLoadingOlder,
-  isOtherTyping,
+  typingUserNames = [],
   onLoadOlder,
   onSendMessage,
   onRetryMessage,
   onTypingChange,
+  onOpenGroupInfo,
   onBack,
 }) {
   const [draft, setDraft] = useState('');
@@ -58,10 +60,24 @@ export function ChatWindow({
   const [isDraggingOver, setIsDraggingOver] = useState(false);
   const [lightboxImage, setLightboxImage] = useState(null);
 
+  const isGroup = Boolean(conversation?.is_group);
   const otherUser = conversation?.other_user;
   const otherLastReadDate = parseServerDate(conversation?.other_last_read_at);
+  const isOtherTyping = typingUserNames.length > 0;
+  const onlineMemberCount = isGroup
+    ? (conversation?.members || []).filter((m) => m.is_online).length
+    : 0;
 
-  useMinuteTick(!otherUser?.is_online);
+  const typingText =
+    typingUserNames.length === 1
+      ? `${typingUserNames[0]} is typing…`
+      : typingUserNames.length === 2
+        ? `${typingUserNames[0]} and ${typingUserNames[1]} are typing…`
+        : typingUserNames.length > 2
+          ? `${typingUserNames.length} people are typing…`
+          : '';
+
+  useMinuteTick(!isGroup && !otherUser?.is_online);
 
   const formRef = useRef(null);
   const textareaRef = useRef(null);
@@ -361,39 +377,57 @@ export function ChatWindow({
             </button>
           )}
 
-          <UserAvatar
-            displayName={otherUser?.display_name}
-            username={otherUser?.username}
-            avatarUrl={otherUser?.avatar_url}
-            isOnline={otherUser?.is_online}
-            size="md"
-            showStatus
-          />
+          {isGroup ? (
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-600/25 text-indigo-300 ring-2 ring-indigo-500/35">
+              <Users className="h-5 w-5" aria-hidden="true" />
+            </div>
+          ) : (
+            <UserAvatar
+              displayName={otherUser?.display_name}
+              username={otherUser?.username}
+              avatarUrl={otherUser?.avatar_url}
+              isOnline={otherUser?.is_online}
+              size="md"
+              showStatus
+            />
+          )}
 
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h2 className="truncate text-base font-semibold text-white">
-                {otherUser?.display_name || 'Direct Chat'}
+                {isGroup
+                  ? conversation?.name || 'Group Chat'
+                  : otherUser?.display_name || 'Direct Chat'}
               </h2>
-              <span
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium ${
-                  otherUser?.is_online
-                    ? 'bg-emerald-500/15 text-emerald-300'
-                    : 'bg-slate-800 text-slate-400'
-                }`}
-              >
+              {isGroup ? (
+                <span className="inline-flex shrink-0 items-center rounded-full bg-indigo-500/15 px-2 py-0.5 text-[11px] font-medium text-indigo-300">
+                  {conversation?.member_count || (conversation?.members || []).length} members
+                </span>
+              ) : (
                 <span
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    otherUser?.is_online ? 'bg-emerald-400' : 'bg-slate-500'
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                    otherUser?.is_online
+                      ? 'bg-emerald-500/15 text-emerald-300'
+                      : 'bg-slate-800 text-slate-400'
                   }`}
-                  aria-hidden="true"
-                />
-                {otherUser?.is_online ? 'Online' : 'Offline'}
-              </span>
+                >
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      otherUser?.is_online ? 'bg-emerald-400' : 'bg-slate-500'
+                    }`}
+                    aria-hidden="true"
+                  />
+                  {otherUser?.is_online ? 'Online' : 'Offline'}
+                </span>
+              )}
             </div>
             <p className="truncate text-xs text-slate-400">
               {isOtherTyping ? (
-                <span className="font-medium text-indigo-400">typing…</span>
+                <span className="font-medium text-indigo-400">
+                  {isGroup ? typingText : 'typing…'}
+                </span>
+              ) : isGroup ? (
+                <span>{onlineMemberCount} online</span>
               ) : otherUser?.is_online ? (
                 <span>@{otherUser.username} · Active now</span>
               ) : (
@@ -404,6 +438,18 @@ export function ChatWindow({
             </p>
           </div>
         </div>
+
+        {isGroup && onOpenGroupInfo && (
+          <button
+            type="button"
+            onClick={onOpenGroupInfo}
+            aria-label="Open group members and settings"
+            className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 transition-colors"
+          >
+            <Users className="h-4 w-4 text-indigo-400" aria-hidden="true" />
+            <span className="hidden sm:inline">Members</span>
+          </button>
+        )}
       </header>
 
       {/* Message Feed */}
@@ -432,16 +478,22 @@ export function ChatWindow({
           </div>
         ) : messages.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center py-12 text-center">
-            <UserAvatar
-              displayName={otherUser?.display_name}
-              username={otherUser?.username}
-              avatarUrl={otherUser?.avatar_url}
-              isOnline={otherUser?.is_online}
-              size="lg"
-              showStatus
-            />
+            {isGroup ? (
+              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-600/20 text-indigo-300 ring-2 ring-indigo-500/35">
+                <Users className="h-8 w-8" aria-hidden="true" />
+              </div>
+            ) : (
+              <UserAvatar
+                displayName={otherUser?.display_name}
+                username={otherUser?.username}
+                avatarUrl={otherUser?.avatar_url}
+                isOnline={otherUser?.is_online}
+                size="lg"
+                showStatus
+              />
+            )}
             <p className="mt-3 text-sm font-medium text-slate-200">
-              Start chatting with {otherUser?.display_name}
+              Start chatting {isGroup ? `in ${conversation?.name}` : `with ${otherUser?.display_name}`}
             </p>
             <p className="mt-1 max-w-xs text-xs text-slate-400">
               Send messages, drag &amp; drop images or files, or paste a screenshot below.
@@ -462,15 +514,24 @@ export function ChatWindow({
             }
 
             return messages.map((message, index) => {
+              const isSystem = message.message_type === 'system';
               const isOwn = message.sender_id === currentUser?.id;
               const isLatestMessage = index === messages.length - 1;
               const showUnreadDivider = index === firstUnreadIndex;
               const createdDate = parseServerDate(message.created_at);
-              const prevCreatedDate =
-                index > 0 ? parseServerDate(messages[index - 1].created_at) : null;
+              const prevMessage = index > 0 ? messages[index - 1] : null;
+              const prevCreatedDate = prevMessage ? parseServerDate(prevMessage.created_at) : null;
               const showDayDivider =
                 index === 0 || !isSameCalendarDay(createdDate, prevCreatedDate);
               const dayLabel = showDayDivider ? formatMessageDayLabel(message.created_at) : '';
+              const showGroupSender =
+                isGroup &&
+                !isOwn &&
+                !isSystem &&
+                (showDayDivider ||
+                  showUnreadDivider ||
+                  prevMessage?.message_type === 'system' ||
+                  prevMessage?.sender_id !== message.sender_id);
               const isSeen =
                 isOwn &&
                 !message.pending &&
@@ -525,8 +586,22 @@ export function ChatWindow({
                     </div>
                   )}
 
-                  <div className={`flex flex-col ${isOwn ? 'items-end' : 'items-start'}`}>
-                    <div
+                  {isSystem ? (
+                    <div className="my-2 flex justify-center">
+                      <span className="rounded-full border border-slate-800 bg-slate-900/80 px-3.5 py-1 text-center text-xs text-slate-400">
+                        {message.content}
+                      </span>
+                    </div>
+                  ) : (
+                    <div className={`flex flex-col ${isOwn ? 'items-end' : 'items-start'}`}>
+                      {showGroupSender && (
+                        <div className="mb-1 flex items-center gap-1.5 px-1">
+                          <span className="text-xs font-medium text-indigo-300">
+                            {message.sender_display_name || message.sender_username || 'Member'}
+                          </span>
+                        </div>
+                      )}
+                      <div
                       className={`max-w-[82%] sm:max-w-[72%] rounded-2xl px-3.5 py-2.5 shadow-sm ${
                         isOwn
                           ? message.failed
@@ -670,7 +745,8 @@ export function ChatWindow({
                         {statusLabel}
                       </span>
                     )}
-                  </div>
+                    </div>
+                  )}
                 </div>
               );
             });
@@ -686,8 +762,13 @@ export function ChatWindow({
                 <span className="h-2 w-2 rounded-full bg-indigo-400 animate-bounce" />
               </span>
               <span className="visually-hidden">
-                {otherUser?.display_name || 'User'} is typing
+                {typingText || `${otherUser?.display_name || 'User'} is typing`}
               </span>
+              {isGroup && (
+                <span className="text-[11px] text-slate-300" aria-hidden="true">
+                  {typingText}
+                </span>
+              )}
             </div>
           </div>
         )}
@@ -798,7 +879,7 @@ export function ChatWindow({
             placeholder={
               pendingAttachment
                 ? 'Add a caption (optional)…'
-                : `Message ${otherUser?.display_name || ''}…`
+                : `Message ${isGroup ? conversation?.name || 'group' : otherUser?.display_name || ''}…`
             }
             className="block max-h-32 min-h-12 flex-1 resize-none rounded-xl border border-slate-700 bg-slate-950/90 px-3.5 py-3 text-base text-white placeholder:text-slate-500 hover:border-slate-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"
           />
