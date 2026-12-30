@@ -1,0 +1,589 @@
+import { useEffect, useRef, useState } from 'react';
+import {
+  AlertCircle,
+  ArrowLeft,
+  Calendar,
+  CheckCircle2,
+  Clock,
+  Loader2,
+  Mail,
+  MessageSquare,
+  RotateCcw,
+  ShieldCheck,
+  Trash2,
+} from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { UserAvatar } from '../components/UserAvatar';
+import { useAuth } from '../context/AuthContext';
+import { formatExactDateTime, formatLastSeen } from '../utils/date';
+
+const USERNAME_REGEX = /^[a-zA-Z0-9_.-]{3,30}$/;
+const HTTP_URL_REGEX = /^https?:\/\/[^\s/$.?#].[^\s]*$/i;
+
+function validateDisplayName(value) {
+  const cleaned = value.trim();
+  if (!cleaned) return 'Display name cannot be empty.';
+  if (cleaned.length > 100) return 'Display name must be 100 characters or fewer.';
+  return '';
+}
+
+function validateUsername(value) {
+  const cleaned = value.trim();
+  if (!cleaned) return 'Username is required.';
+  if (!USERNAME_REGEX.test(cleaned)) {
+    return "Use 3-30 letters, numbers, '.', '_', or '-'.";
+  }
+  return '';
+}
+
+function validateBio(value) {
+  if (value.trim().length > 300) return 'Bio must be 300 characters or fewer.';
+  return '';
+}
+
+function validateAvatarUrl(value) {
+  const cleaned = value.trim();
+  if (!cleaned) return '';
+  if (cleaned.length > 500) return 'Avatar URL must be 500 characters or fewer.';
+  if (!HTTP_URL_REGEX.test(cleaned)) return 'Enter a valid URL starting with http:// or https://.';
+  return '';
+}
+
+function formatDate(isoString) {
+  if (!isoString) return '—';
+  const date = new Date(isoString);
+  if (Number.isNaN(date.getTime())) return '—';
+  return new Intl.DateTimeFormat(undefined, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  }).format(date);
+}
+
+export function ProfilePage() {
+  const { user, updateProfile } = useAuth();
+
+  const [form, setForm] = useState({
+    display_name: user?.display_name || '',
+    username: user?.username || '',
+    bio: user?.bio || '',
+    avatar_url: user?.avatar_url || '',
+    is_online: Boolean(user?.is_online),
+  });
+
+  const [touched, setTouched] = useState({
+    display_name: false,
+    username: false,
+    bio: false,
+    avatar_url: false,
+  });
+  const [submitAttempted, setSubmitAttempted] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [serverError, setServerError] = useState('');
+  const [successMessage, setSuccessMessage] = useState('');
+
+  const displayNameRef = useRef(null);
+  const usernameRef = useRef(null);
+  const bioRef = useRef(null);
+  const avatarUrlRef = useRef(null);
+
+  useEffect(() => {
+    if (user) {
+      setForm({
+        display_name: user.display_name || '',
+        username: user.username || '',
+        bio: user.bio || '',
+        avatar_url: user.avatar_url || '',
+        is_online: Boolean(user.is_online),
+      });
+    }
+  }, [user]);
+
+  const errors = {
+    display_name: validateDisplayName(form.display_name),
+    username: validateUsername(form.username),
+    bio: validateBio(form.bio),
+    avatar_url: validateAvatarUrl(form.avatar_url),
+  };
+
+  const showError = {
+    display_name: (touched.display_name || submitAttempted) && Boolean(errors.display_name),
+    username: (touched.username || submitAttempted) && Boolean(errors.username),
+    bio: (touched.bio || submitAttempted) && Boolean(errors.bio),
+    avatar_url: (touched.avatar_url || submitAttempted) && Boolean(errors.avatar_url),
+  };
+
+  const isDirty =
+    form.display_name.trim() !== (user?.display_name || '') ||
+    form.username.trim().toLowerCase() !== (user?.username || '') ||
+    form.bio.trim() !== (user?.bio || '') ||
+    form.avatar_url.trim() !== (user?.avatar_url || '') ||
+    form.is_online !== Boolean(user?.is_online);
+
+  function updateField(field) {
+    return (event) => {
+      const value = event.target.type === 'checkbox' ? event.target.checked : event.target.value;
+      setForm((prev) => ({ ...prev, [field]: value }));
+      if (serverError) setServerError('');
+      if (successMessage) setSuccessMessage('');
+    };
+  }
+
+  function markTouched(field) {
+    return () => setTouched((prev) => ({ ...prev, [field]: true }));
+  }
+
+  function handleReset() {
+    if (!user) return;
+    setForm({
+      display_name: user.display_name || '',
+      username: user.username || '',
+      bio: user.bio || '',
+      avatar_url: user.avatar_url || '',
+      is_online: Boolean(user.is_online),
+    });
+    setTouched({
+      display_name: false,
+      username: false,
+      bio: false,
+      avatar_url: false,
+    });
+    setSubmitAttempted(false);
+    setServerError('');
+    setSuccessMessage('');
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setSubmitAttempted(true);
+    setServerError('');
+    setSuccessMessage('');
+
+    if (errors.display_name) {
+      displayNameRef.current?.focus();
+      return;
+    }
+    if (errors.username) {
+      usernameRef.current?.focus();
+      return;
+    }
+    if (errors.bio) {
+      bioRef.current?.focus();
+      return;
+    }
+    if (errors.avatar_url) {
+      avatarUrlRef.current?.focus();
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      await updateProfile({
+        display_name: form.display_name.trim(),
+        username: form.username.trim().toLowerCase(),
+        bio: form.bio.trim() || null,
+        avatar_url: form.avatar_url.trim() || null,
+        is_online: form.is_online,
+      });
+      setSuccessMessage('Your profile has been updated.');
+      setSubmitAttempted(false);
+    } catch (err) {
+      setServerError(err.message || 'Could not save your profile changes.');
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-950 text-slate-100">
+      <header className="border-b border-slate-800 bg-slate-900/80 backdrop-blur">
+        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4 sm:px-6">
+          <div className="flex items-center gap-3">
+            <Link
+              to="/"
+              className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2 text-sm font-medium text-slate-200 hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 transition-colors"
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              <span>Back</span>
+            </Link>
+            <div className="flex items-center gap-2">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600">
+                <MessageSquare className="h-4 w-4 text-white" aria-hidden="true" />
+              </div>
+              <span className="text-base font-bold tracking-tight text-white">Connectify</span>
+            </div>
+          </div>
+
+          <span className="text-sm font-medium text-slate-400">Account Profile</span>
+        </div>
+      </header>
+
+      <main className="mx-auto grid max-w-5xl gap-6 px-4 py-8 sm:px-6 lg:grid-cols-12">
+        {/* Live Profile Card */}
+        <aside className="lg:col-span-5 space-y-6">
+          <section className="rounded-2xl border border-slate-800 bg-slate-900/90 p-6 shadow-xl">
+            <div className="flex flex-col items-center text-center">
+              <UserAvatar
+                displayName={form.display_name || user?.display_name}
+                username={form.username || user?.username}
+                avatarUrl={errors.avatar_url ? '' : form.avatar_url.trim()}
+                isOnline={form.is_online}
+                size="xl"
+                showStatus
+              />
+
+              <h1 className="mt-4 text-xl font-semibold text-white">
+                {form.display_name.trim() || user?.display_name}
+              </h1>
+              <p className="text-sm text-indigo-400">
+                @{form.username.trim().toLowerCase() || user?.username}
+              </p>
+
+              <span
+                className={`mt-2.5 inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 text-xs font-medium ${
+                  form.is_online
+                    ? 'bg-emerald-500/15 text-emerald-300'
+                    : 'bg-slate-800 text-slate-400'
+                }`}
+              >
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    form.is_online ? 'bg-emerald-400' : 'bg-slate-500'
+                  }`}
+                  aria-hidden="true"
+                />
+                {form.is_online ? 'Online' : 'Appear offline'}
+              </span>
+
+              <p className="mt-4 text-sm text-slate-300 whitespace-pre-line">
+                {form.bio.trim() || 'No bio added yet. Tell people a bit about yourself.'}
+              </p>
+            </div>
+
+            <dl className="mt-6 space-y-3 border-t border-slate-800 pt-5 text-sm">
+              <div className="flex items-center justify-between gap-3">
+                <dt className="flex items-center gap-2 text-slate-400">
+                  <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Email</span>
+                </dt>
+                <dd className="truncate font-medium text-slate-200">{user?.email}</dd>
+              </div>
+
+              <div className="flex items-center justify-between gap-3">
+                <dt className="flex items-center gap-2 text-slate-400">
+                  <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Auth method</span>
+                </dt>
+                <dd className="font-medium text-slate-200 capitalize">
+                  {user?.auth_provider === 'both' ? 'Email & Google' : user?.auth_provider}
+                </dd>
+              </div>
+
+              <div className="flex items-center justify-between gap-3">
+                <dt className="flex items-center gap-2 text-slate-400">
+                  <Calendar className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Member since</span>
+                </dt>
+                <dd className="font-medium text-slate-200">{formatDate(user?.created_at)}</dd>
+              </div>
+
+              <div className="flex items-center justify-between gap-3">
+                <dt className="flex items-center gap-2 text-slate-400">
+                  <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Last seen</span>
+                </dt>
+                <dd
+                  title={formatExactDateTime(user?.last_seen)}
+                  className="font-medium text-slate-200"
+                >
+                  {user?.is_online ? 'Active now' : formatLastSeen(user?.last_seen, '')}
+                </dd>
+              </div>
+            </dl>
+          </section>
+        </aside>
+
+        {/* Edit Profile Form */}
+        <section className="lg:col-span-7">
+          <div className="rounded-2xl border border-slate-800 bg-slate-900/90 p-6 sm:p-8 shadow-xl">
+            <header className="mb-6">
+              <h2 className="text-lg sm:text-xl font-semibold text-white">Edit profile</h2>
+              <p className="mt-1 text-sm text-slate-400">
+                Update how your name, handle, avatar, and status appear to other Connectify users.
+              </p>
+            </header>
+
+            {serverError && (
+              <div
+                role="alert"
+                aria-live="polite"
+                className="mb-5 flex items-start gap-2.5 rounded-xl border border-rose-500/40 bg-rose-950/50 px-3.5 py-3 text-sm text-rose-200"
+              >
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" aria-hidden="true" />
+                <span>{serverError}</span>
+              </div>
+            )}
+
+            {successMessage && (
+              <div
+                role="status"
+                aria-live="polite"
+                className="mb-5 flex items-start gap-2.5 rounded-xl border border-emerald-500/40 bg-emerald-950/40 px-3.5 py-3 text-sm text-emerald-200"
+              >
+                <CheckCircle2
+                  className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400"
+                  aria-hidden="true"
+                />
+                <span>{successMessage}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} noValidate className="space-y-5">
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="profile-display-name"
+                  className="block text-sm font-medium text-slate-200"
+                >
+                  Display name
+                  <span className="ml-1 text-rose-400" aria-hidden="true">
+                    *
+                  </span>
+                </label>
+                <input
+                  ref={displayNameRef}
+                  id="profile-display-name"
+                  name="display_name"
+                  type="text"
+                  value={form.display_name}
+                  onChange={updateField('display_name')}
+                  onBlur={markTouched('display_name')}
+                  autoComplete="name"
+                  enterKeyHint="next"
+                  required
+                  maxLength={100}
+                  aria-invalid={showError.display_name ? 'true' : 'false'}
+                  aria-describedby={
+                    showError.display_name ? 'profile-display-name-error' : undefined
+                  }
+                  className={`auth-input block w-full min-h-12 rounded-xl border bg-slate-950/80 px-3.5 py-2.5 text-base text-white placeholder:text-slate-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 transition-colors ${
+                    showError.display_name
+                      ? 'border-rose-400 user-invalid-fallback'
+                      : 'border-slate-700 hover:border-slate-600'
+                  }`}
+                />
+                {showError.display_name && (
+                  <p
+                    id="profile-display-name-error"
+                    className="flex items-start gap-1.5 text-sm text-rose-400"
+                  >
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{errors.display_name}</span>
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="profile-username"
+                  className="block text-sm font-medium text-slate-200"
+                >
+                  Username
+                  <span className="ml-1 text-rose-400" aria-hidden="true">
+                    *
+                  </span>
+                </label>
+                <span id="profile-username-hint" className="block text-xs text-slate-400">
+                  3–30 characters (letters, numbers, ., _, -)
+                </span>
+                <input
+                  ref={usernameRef}
+                  id="profile-username"
+                  name="username"
+                  type="text"
+                  value={form.username}
+                  onChange={updateField('username')}
+                  onBlur={markTouched('username')}
+                  autoComplete="username"
+                  spellCheck={false}
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  enterKeyHint="next"
+                  required
+                  pattern="[a-zA-Z0-9_.-]{3,30}"
+                  aria-invalid={showError.username ? 'true' : 'false'}
+                  aria-describedby={
+                    showError.username
+                      ? 'profile-username-hint profile-username-error'
+                      : 'profile-username-hint'
+                  }
+                  className={`auth-input block w-full min-h-12 rounded-xl border bg-slate-950/80 px-3.5 py-2.5 text-base text-white placeholder:text-slate-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 transition-colors ${
+                    showError.username
+                      ? 'border-rose-400 user-invalid-fallback'
+                      : 'border-slate-700 hover:border-slate-600'
+                  }`}
+                />
+                {showError.username && (
+                  <p
+                    id="profile-username-error"
+                    className="flex items-start gap-1.5 text-sm text-rose-400"
+                  >
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{errors.username}</span>
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label htmlFor="profile-bio" className="block text-sm font-medium text-slate-200">
+                    Bio
+                  </label>
+                  <span className="text-xs text-slate-400">
+                    {form.bio.trim().length} / 300
+                  </span>
+                </div>
+                <textarea
+                  ref={bioRef}
+                  id="profile-bio"
+                  name="bio"
+                  rows={3}
+                  maxLength={300}
+                  value={form.bio}
+                  onChange={updateField('bio')}
+                  onBlur={markTouched('bio')}
+                  placeholder="Share what you're working on or your availability…"
+                  aria-invalid={showError.bio ? 'true' : 'false'}
+                  aria-describedby={showError.bio ? 'profile-bio-error' : undefined}
+                  className={`auth-input block w-full min-h-24 resize-y rounded-xl border bg-slate-950/80 px-3.5 py-2.5 text-base text-white placeholder:text-slate-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 transition-colors ${
+                    showError.bio
+                      ? 'border-rose-400 user-invalid-fallback'
+                      : 'border-slate-700 hover:border-slate-600'
+                  }`}
+                />
+                {showError.bio && (
+                  <p
+                    id="profile-bio-error"
+                    className="flex items-start gap-1.5 text-sm text-rose-400"
+                  >
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{errors.bio}</span>
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="profile-avatar-url"
+                  className="block text-sm font-medium text-slate-200"
+                >
+                  Avatar URL
+                </label>
+                <span id="profile-avatar-hint" className="block text-xs text-slate-400">
+                  Direct https:// image link. Leave blank to display your initials.
+                </span>
+                <div className="flex gap-2">
+                  <input
+                    ref={avatarUrlRef}
+                    id="profile-avatar-url"
+                    name="avatar_url"
+                    type="url"
+                    value={form.avatar_url}
+                    onChange={updateField('avatar_url')}
+                    onBlur={markTouched('avatar_url')}
+                    spellCheck={false}
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    enterKeyHint="done"
+                    maxLength={500}
+                    placeholder="https://example.com/avatar.png"
+                    aria-invalid={showError.avatar_url ? 'true' : 'false'}
+                    aria-describedby={
+                      showError.avatar_url
+                        ? 'profile-avatar-hint profile-avatar-error'
+                        : 'profile-avatar-hint'
+                    }
+                    className={`auth-input block w-full min-h-12 rounded-xl border bg-slate-950/80 px-3.5 py-2.5 text-base text-white placeholder:text-slate-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 transition-colors ${
+                      showError.avatar_url
+                        ? 'border-rose-400 user-invalid-fallback'
+                        : 'border-slate-700 hover:border-slate-600'
+                    }`}
+                  />
+                  {form.avatar_url && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setForm((prev) => ({ ...prev, avatar_url: '' }));
+                        setSuccessMessage('');
+                      }}
+                      aria-label="Clear avatar URL"
+                      className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-xl border border-slate-700 bg-slate-950/80 px-3 text-slate-400 hover:text-rose-300 hover:border-slate-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 transition-colors"
+                    >
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+                {showError.avatar_url && (
+                  <p
+                    id="profile-avatar-error"
+                    className="flex items-start gap-1.5 text-sm text-rose-400"
+                  >
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{errors.avatar_url}</span>
+                  </p>
+                )}
+              </div>
+
+              <div className="flex items-center justify-between gap-4 rounded-xl border border-slate-800 bg-slate-950/60 px-4 py-3.5">
+                <div>
+                  <label
+                    htmlFor="profile-online-status"
+                    className="block text-sm font-medium text-slate-200 cursor-pointer"
+                  >
+                    Show as online
+                  </label>
+                  <p className="text-xs text-slate-400">
+                    Let contacts see when you are active on Connectify.
+                  </p>
+                </div>
+                <input
+                  id="profile-online-status"
+                  name="is_online"
+                  type="checkbox"
+                  role="switch"
+                  aria-checked={form.is_online}
+                  {...{ switch: '' }}
+                  checked={form.is_online}
+                  onChange={updateField('is_online')}
+                  className="h-5 w-5 cursor-pointer accent-indigo-500 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-400"
+                />
+              </div>
+
+              <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:items-center sm:justify-end">
+                {isDirty && (
+                  <button
+                    type="button"
+                    onClick={handleReset}
+                    disabled={isSaving}
+                    className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-800/80 px-4 py-2.5 text-sm font-medium text-slate-200 hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 disabled:opacity-60 transition-colors"
+                  >
+                    <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                    <span>Discard changes</span>
+                  </button>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={isSaving}
+                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-6 py-2.5 text-base font-semibold text-white shadow-lg shadow-indigo-600/25 hover:bg-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400 disabled:cursor-not-allowed disabled:opacity-60 transition-colors"
+                >
+                  {isSaving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                  <span>{isSaving ? 'Saving…' : 'Save changes'}</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </section>
+      </main>
+    </div>
+  );
+}
