@@ -143,6 +143,8 @@ class MessageListResponse(BaseModel):
     items: list[MessageResponse]
     has_more: bool
     next_cursor: datetime | None = None
+    next_before_id: uuid.UUID | None = None
+    total_count: int = 0
 
 
 class MarkReadResponse(BaseModel):

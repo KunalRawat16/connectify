@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
+  ArrowDown,
   ArrowLeft,
   Check,
   CheckCheck,
@@ -86,8 +87,10 @@ export function ChatWindow({
   messages,
   initialUnreadCount = 0,
   hasMore,
+  totalMessageCount = null,
   isLoadingMessages,
   isLoadingOlder,
+  loadOlderError = '',
   typingUserNames = [],
   onLoadOlder,
   onSendMessage,
@@ -103,6 +106,7 @@ export function ChatWindow({
   const [uploadProgress, setUploadProgress] = useState(0);
   const [isUploading, setIsUploading] = useState(false);
   const [isDraggingOver, setIsDraggingOver] = useState(false);
+  const [isScrolledUp, setIsScrolledUp] = useState(false);
   const [lightboxImage, setLightboxImage] = useState(null);
   const [deleteCandidate, setDeleteCandidate] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -139,7 +143,10 @@ export function ChatWindow({
   const lastTypingSentAtRef = useRef(0);
   const dragDepthRef = useRef(0);
   const prevConversationIdRef = useRef(null);
+  const prevFirstMessageIdRef = useRef(null);
   const prevLastMessageIdRef = useRef(null);
+  const prevScrollHeightRef = useRef(0);
+  const autoLoadTriggeredRef = useRef(false);
 
   // Revoke object URL when pending attachment changes or unmounts
   useEffect(() => {
@@ -162,6 +169,11 @@ export function ChatWindow({
     setDeleteCandidate(null);
     setIsDeleting(false);
     setDeleteError('');
+    setIsScrolledUp(false);
+    autoLoadTriggeredRef.current = false;
+    prevFirstMessageIdRef.current = null;
+    prevLastMessageIdRef.current = null;
+    prevScrollHeightRef.current = 0;
     if (isTypingActiveRef.current) {
       isTypingActiveRef.current = false;
       lastTypingSentAtRef.current = 0;
@@ -190,26 +202,75 @@ export function ChatWindow({
     };
   }, []);
 
-  useLayoutEffect(() => {
-    const convChanged = prevConversationIdRef.current !== conversation?.id;
-    const lastMessage = messages[messages.length - 1];
-    const lastMsgChanged = lastMessage && lastMessage.id !== prevLastMessageIdRef.current;
+  useEffect(() => {
+    if (!isLoadingOlder) {
+      autoLoadTriggeredRef.current = false;
+    }
+  }, [isLoadingOlder]);
 
-    if (convChanged || lastMsgChanged) {
-      bottomAnchorRef.current?.scrollIntoView({
-        behavior: convChanged ? 'auto' : 'smooth',
-      });
-    } else if (isOtherTyping && scrollContainerRef.current) {
-      const el = scrollContainerRef.current;
+  useLayoutEffect(() => {
+    const el = scrollContainerRef.current;
+    const convChanged = prevConversationIdRef.current !== conversation?.id;
+    const firstMessage = messages[0];
+    const lastMessage = messages[messages.length - 1];
+    const firstMsgChanged =
+      Boolean(firstMessage) && firstMessage.id !== prevFirstMessageIdRef.current;
+    const lastMsgChanged =
+      Boolean(lastMessage) && lastMessage.id !== prevLastMessageIdRef.current;
+
+    if (convChanged) {
+      bottomAnchorRef.current?.scrollIntoView({ behavior: 'auto' });
+      setIsScrolledUp(false);
+    } else if (firstMsgChanged && !lastMsgChanged && el && prevScrollHeightRef.current > 0) {
+      // Preserve reading scroll position when older messages are prepended above
+      const heightAdded = el.scrollHeight - prevScrollHeightRef.current;
+      if (heightAdded > 0) {
+        el.scrollTop += heightAdded;
+      }
+    } else if (lastMsgChanged) {
+      const sentByMe = lastMessage.sender_id === currentUser?.id;
+      const distanceFromBottom = el
+        ? el.scrollHeight - el.scrollTop - el.clientHeight
+        : 0;
+      if (sentByMe || distanceFromBottom < 260) {
+        bottomAnchorRef.current?.scrollIntoView({ behavior: 'smooth' });
+      }
+    } else if (isOtherTyping && el) {
       const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
       if (distanceFromBottom < 140) {
         bottomAnchorRef.current?.scrollIntoView({ behavior: 'smooth' });
       }
     }
 
+    if (el) {
+      prevScrollHeightRef.current = el.scrollHeight;
+    }
     prevConversationIdRef.current = conversation?.id;
+    prevFirstMessageIdRef.current = firstMessage?.id || null;
     prevLastMessageIdRef.current = lastMessage?.id || null;
-  }, [conversation?.id, messages, isOtherTyping]);
+  }, [conversation?.id, messages, isOtherTyping, currentUser?.id]);
+
+  function handleMessagesScroll(event) {
+    const el = event.currentTarget;
+    prevScrollHeightRef.current = el.scrollHeight;
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    setIsScrolledUp(distanceFromBottom > 240);
+
+    if (
+      el.scrollTop <= 80 &&
+      hasMore &&
+      !isLoadingOlder &&
+      !loadOlderError &&
+      !autoLoadTriggeredRef.current
+    ) {
+      autoLoadTriggeredRef.current = true;
+      onLoadOlder?.();
+    }
+  }
+
+  function handleJumpToLatest() {
+    bottomAnchorRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }
 
   function notifyTyping(active) {
     const now = Date.now();
@@ -509,20 +570,43 @@ export function ChatWindow({
       {/* Message Feed */}
       <div
         ref={scrollContainerRef}
+        onScroll={handleMessagesScroll}
         className="flex-1 overflow-y-auto overscroll-y-contain px-3 py-3 sm:px-5 sm:py-4 space-y-3"
       >
-        {hasMore && (
-          <div className="flex justify-center pb-2">
+        {hasMore ? (
+          <div className="flex flex-col items-center gap-1.5 pb-2">
             <button
               type="button"
               onClick={onLoadOlder}
               disabled={isLoadingOlder}
-              className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300 dark:hover:bg-slate-800"
+              className="inline-flex min-h-10 sm:min-h-8 items-center gap-2 rounded-full border border-slate-300 bg-white px-4 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300 dark:hover:bg-slate-800"
             >
               {isLoadingOlder && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
-              <span>{isLoadingOlder ? 'Loading…' : 'Load older messages'}</span>
+              <span>{isLoadingOlder ? 'Loading older messages…' : 'Load older messages'}</span>
             </button>
+            {typeof totalMessageCount === 'number' && totalMessageCount > messages.length && (
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                Showing {messages.length} of {totalMessageCount} messages
+              </span>
+            )}
+            {loadOlderError && (
+              <p
+                role="alert"
+                className="flex items-center gap-1.5 text-xs text-rose-600 dark:text-rose-400"
+              >
+                <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>{loadOlderError}</span>
+              </p>
+            )}
           </div>
+        ) : (
+          messages.length >= 10 && (
+            <div className="flex justify-center pb-1">
+              <span className="rounded-full border border-slate-200 bg-slate-100 px-3 py-0.5 text-[11px] text-slate-500 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-400">
+                Beginning of conversation
+              </span>
+            </div>
+          )
         )}
 
         {isLoadingMessages ? (
@@ -850,6 +934,21 @@ export function ChatWindow({
 
         <div ref={bottomAnchorRef} />
       </div>
+
+      {/* Jump to latest floating pill when browsing older history */}
+      {isScrolledUp && messages.length > 0 && (
+        <div className="pointer-events-none relative flex justify-end px-4">
+          <button
+            type="button"
+            onClick={handleJumpToLatest}
+            aria-label="Jump to latest messages"
+            className="pointer-events-auto absolute bottom-3 right-4 inline-flex min-h-10 items-center gap-1.5 rounded-full border border-slate-300 bg-white/95 px-3.5 py-1.5 text-xs font-semibold text-slate-700 shadow-lg backdrop-blur hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:border-slate-700 dark:bg-slate-900/95 dark:text-slate-200 dark:hover:bg-slate-800"
+          >
+            <ArrowDown className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
+            <span>Jump to latest</span>
+          </button>
+        </div>
+      )}
 
       {/* Composer & Attachment Preview */}
       <footer className="border-t border-slate-200 bg-white/95 pt-2.5 safe-bottom-bar sm:p-4 dark:border-slate-800 dark:bg-slate-900/90">

@@ -25,6 +25,19 @@ import { useWebSocket } from '../context/WebSocketContext';
 import { useMinuteTick } from '../hooks/useMinuteTick';
 import { formatExactDateTime, formatLastSeen, formatSidebarTime, parseServerDate } from '../utils/date';
 
+const MESSAGE_PAGE_SIZE = 30;
+
+function mergeMessagesUnique(firstList, secondList) {
+  const seen = new Set();
+  const merged = [];
+  for (const msg of [...firstList, ...secondList]) {
+    if (!msg?.id || seen.has(msg.id)) continue;
+    seen.add(msg.id);
+    merged.push(msg);
+  }
+  return merged;
+}
+
 export function DashboardPage() {
   const { user, logout } = useAuth();
   const { status: wsStatus, onlineUserIds, sendEvent, subscribe } = useWebSocket();
@@ -40,6 +53,7 @@ export function DashboardPage() {
   const [paginationByConv, setPaginationByConv] = useState({});
   const [isLoadingMessages, setIsLoadingMessages] = useState(false);
   const [isLoadingOlder, setIsLoadingOlder] = useState(false);
+  const [loadOlderError, setLoadOlderError] = useState('');
   const [typingByConv, setTypingByConv] = useState({});
   const [toastNotification, setToastNotification] = useState(null);
   const [isCreateGroupOpen, setIsCreateGroupOpen] = useState(false);
@@ -49,6 +63,9 @@ export function DashboardPage() {
 
   const activeConversationIdRef = useRef(activeConversationId);
   activeConversationIdRef.current = activeConversationId;
+
+  const messagesByConvRef = useRef(messagesByConv);
+  messagesByConvRef.current = messagesByConv;
 
   const conversationsRef = useRef(conversations);
   conversationsRef.current = conversations;
@@ -96,11 +113,11 @@ export function DashboardPage() {
       const openConvId = activeConversationIdRef.current;
       if (openConvId) {
         conversationsApi
-          .getMessages(openConvId, { limit: 50 })
+          .getMessages(openConvId, { limit: MESSAGE_PAGE_SIZE })
           .then((data) => {
             setMessagesByConv((prev) => ({
               ...prev,
-              [openConvId]: data.items || [],
+              [openConvId]: mergeMessagesUnique(prev[openConvId] || [], data.items || []),
             }));
           })
           .catch(() => {});
@@ -174,8 +191,11 @@ export function DashboardPage() {
 
     async function fetchMessages() {
       setIsLoadingMessages(true);
+      setLoadOlderError('');
       try {
-        const data = await conversationsApi.getMessages(activeConversationId, { limit: 50 });
+        const data = await conversationsApi.getMessages(activeConversationId, {
+          limit: MESSAGE_PAGE_SIZE,
+        });
         if (!active) return;
 
         setMessagesByConv((prev) => ({
@@ -187,6 +207,8 @@ export function DashboardPage() {
           [activeConversationId]: {
             hasMore: Boolean(data.has_more),
             nextCursor: data.next_cursor || null,
+            nextBeforeId: data.next_before_id || null,
+            totalCount: typeof data.total_count === 'number' ? data.total_count : null,
           },
         }));
 
@@ -239,6 +261,18 @@ export function DashboardPage() {
         };
       });
 
+      setPaginationByConv((prev) => {
+        const current = prev[convId];
+        if (!current || typeof current.totalCount !== 'number') return prev;
+        return {
+          ...prev,
+          [convId]: {
+            ...current,
+            totalCount: Math.max(0, current.totalCount - 1),
+          },
+        };
+      });
+
       setConversations((prev) => {
         const updated = prev.map((conv) => {
           if (conv.id !== convId) return conv;
@@ -275,6 +309,11 @@ export function DashboardPage() {
         const isTabVisible = document.visibilityState === 'visible';
         const shouldMarkSeenNow = isFromOther && isCurrentlyOpen && isTabVisible;
 
+        const existingForConv = messagesByConvRef.current[convId] || [];
+        const isBrandNewMessage =
+          !existingForConv.some((m) => m.id === incoming.id) &&
+          !(tempId && existingForConv.some((m) => m.id === tempId));
+
         setMessagesByConv((prev) => {
           const existing = prev[convId] || [];
           if (tempId && existing.some((m) => m.id === tempId)) {
@@ -291,6 +330,17 @@ export function DashboardPage() {
             [convId]: [...existing, incoming],
           };
         });
+
+        if (isBrandNewMessage) {
+          setPaginationByConv((prev) => {
+            const current = prev[convId];
+            if (!current || typeof current.totalCount !== 'number') return prev;
+            return {
+              ...prev,
+              [convId]: { ...current, totalCount: current.totalCount + 1 },
+            };
+          });
+        }
 
         setConversations((prev) => {
           const exists = prev.some((c) => c.id === convId);
@@ -365,7 +415,19 @@ export function DashboardPage() {
         applyDeletedMessageUpdate(event);
       } else if (event.type === 'conversation_updated' && event.conversation) {
         const updatedConv = event.conversation;
-        setConversations((prev) => {
+        setPaginationByConv((prev) => {
+        const current = prev[convId];
+        if (!current || typeof current.totalCount !== 'number') return prev;
+        return {
+          ...prev,
+          [convId]: {
+            ...current,
+            totalCount: Math.max(0, current.totalCount - 1),
+          },
+        };
+      });
+
+      setConversations((prev) => {
           const exists = prev.some((c) => c.id === updatedConv.id);
           const next = exists
             ? prev.map((c) => (c.id === updatedConv.id ? updatedConv : c))
@@ -584,6 +646,18 @@ export function DashboardPage() {
     setStartingUserId(person.id);
     try {
       const conv = await conversationsApi.createDirect(person.id);
+      setPaginationByConv((prev) => {
+        const current = prev[convId];
+        if (!current || typeof current.totalCount !== 'number') return prev;
+        return {
+          ...prev,
+          [convId]: {
+            ...current,
+            totalCount: Math.max(0, current.totalCount - 1),
+          },
+        };
+      });
+
       setConversations((prev) => {
         const exists = prev.some((c) => c.id === conv.id);
         return exists ? prev : [conv, ...prev];
@@ -596,27 +670,37 @@ export function DashboardPage() {
   }
 
   async function handleLoadOlderMessages() {
-    if (!activeConversationId || isLoadingOlder) return;
-    const pagination = paginationByConv[activeConversationId];
+    const targetConvId = activeConversationId;
+    if (!targetConvId || isLoadingOlder) return;
+    const pagination = paginationByConv[targetConvId];
     if (!pagination?.hasMore || !pagination.nextCursor) return;
 
+    setLoadOlderError('');
     setIsLoadingOlder(true);
     try {
-      const data = await conversationsApi.getMessages(activeConversationId, {
-        limit: 50,
+      const data = await conversationsApi.getMessages(targetConvId, {
+        limit: MESSAGE_PAGE_SIZE,
         before: pagination.nextCursor,
+        beforeId: pagination.nextBeforeId,
       });
       setMessagesByConv((prev) => ({
         ...prev,
-        [activeConversationId]: [...(data.items || []), ...(prev[activeConversationId] || [])],
+        [targetConvId]: mergeMessagesUnique(data.items || [], prev[targetConvId] || []),
       }));
       setPaginationByConv((prev) => ({
         ...prev,
-        [activeConversationId]: {
+        [targetConvId]: {
           hasMore: Boolean(data.has_more),
           nextCursor: data.next_cursor || null,
+          nextBeforeId: data.next_before_id || null,
+          totalCount:
+            typeof data.total_count === 'number'
+              ? data.total_count
+              : prev[targetConvId]?.totalCount ?? null,
         },
       }));
+    } catch (err) {
+      setLoadOlderError(err.message || 'Could not load older messages.');
     } finally {
       setIsLoadingOlder(false);
     }
@@ -1126,8 +1210,10 @@ export function DashboardPage() {
                 messages={messagesByConv[activeConversation.id] || []}
                 initialUnreadCount={unreadDividerByConv[activeConversation.id] || 0}
                 hasMore={Boolean(paginationByConv[activeConversation.id]?.hasMore)}
+                totalMessageCount={paginationByConv[activeConversation.id]?.totalCount ?? null}
                 isLoadingMessages={isLoadingMessages}
                 isLoadingOlder={isLoadingOlder}
+                loadOlderError={loadOlderError}
                 typingUserNames={Object.values(typingByConv[activeConversation.id] || {})}
                 onLoadOlder={handleLoadOlderMessages}
                 onSendMessage={handleSendMessage}
@@ -1180,7 +1266,19 @@ export function DashboardPage() {
         isOpen={isCreateGroupOpen}
         onClose={() => setIsCreateGroupOpen(false)}
         onCreated={(created) => {
-          setConversations((prev) => {
+          setPaginationByConv((prev) => {
+        const current = prev[convId];
+        if (!current || typeof current.totalCount !== 'number') return prev;
+        return {
+          ...prev,
+          [convId]: {
+            ...current,
+            totalCount: Math.max(0, current.totalCount - 1),
+          },
+        };
+      });
+
+      setConversations((prev) => {
             const exists = prev.some((c) => c.id === created.id);
             return exists ? prev : [created, ...prev];
           });

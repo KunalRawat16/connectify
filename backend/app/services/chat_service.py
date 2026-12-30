@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime, timezone
 
 from fastapi import HTTPException, status
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
@@ -590,19 +590,34 @@ def get_conversation_messages(
     current_user_id: uuid.UUID,
     limit: int = 50,
     before: datetime | None = None,
+    before_id: uuid.UUID | None = None,
 ) -> MessageListResponse:
-    """Fetch paginated message history ordered oldest-to-newest."""
+    """Fetch paginated message history ordered oldest-to-newest using composite keyset cursors."""
     _require_membership(db, conversation_id, current_user_id)
 
+    total_count = (
+        db.scalar(
+            select(func.count(Message.id)).where(Message.conversation_id == conversation_id)
+        )
+        or 0
+    )
+
     filters = [Message.conversation_id == conversation_id]
-    if before is not None:
+    if before is not None and before_id is not None:
+        filters.append(
+            or_(
+                Message.created_at < before,
+                and_(Message.created_at == before, Message.id < before_id),
+            )
+        )
+    elif before is not None:
         filters.append(Message.created_at < before)
 
     rows = db.scalars(
         select(Message)
         .options(selectinload(Message.sender))
         .where(*filters)
-        .order_by(Message.created_at.desc())
+        .order_by(Message.created_at.desc(), Message.id.desc())
         .limit(limit + 1)
     ).all()
 
@@ -610,11 +625,14 @@ def get_conversation_messages(
     page_rows = list(reversed(rows[:limit]))
     items = [_serialize_message(msg) for msg in page_rows]
     next_cursor = items[0].created_at if has_more and items else None
+    next_before_id = items[0].id if has_more and items else None
 
     return MessageListResponse(
         items=items,
         has_more=has_more,
         next_cursor=next_cursor,
+        next_before_id=next_before_id,
+        total_count=total_count,
     )
 
 

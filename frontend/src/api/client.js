@@ -163,10 +163,11 @@ export const conversationsApi = {
       method: 'DELETE',
     }),
 
-  getMessages: (conversationId, { limit = 50, before } = {}) => {
+  getMessages: (conversationId, { limit = 30, before, beforeId } = {}) => {
     const params = new URLSearchParams();
     params.set('limit', String(limit));
     if (before) params.set('before', before);
+    if (beforeId) params.set('before_id', beforeId);
     return apiRequest(`/api/conversations/${conversationId}/messages?${params.toString()}`);
   },
 
