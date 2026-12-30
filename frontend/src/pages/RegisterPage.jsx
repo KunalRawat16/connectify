@@ -245,7 +245,9 @@ export function RegisterPage() {
             autoCorrect="off"
             enterKeyHint="next"
             required
-            pattern="[a-zA-Z0-9_.-]{3,30}"
+            minLength={3}
+            maxLength={30}
+            pattern="[a-zA-Z0-9._\-]{3,30}"
             aria-invalid={showError.username ? 'true' : 'false'}
             aria-describedby={
               showError.username

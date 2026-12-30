@@ -34,19 +34,19 @@ export function ThemeSelector() {
     {
       id: 'system',
       label: 'System',
-      hint: `Currently ${systemTheme}`,
+      hint: `Auto (${systemTheme})`,
       icon: Monitor,
     },
     {
       id: 'light',
       label: 'Light',
-      hint: 'Bright workspace',
+      hint: 'Bright theme',
       icon: Sun,
     },
     {
       id: 'dark',
       label: 'Dark',
-      hint: 'Low-light workspace',
+      hint: 'Dark theme',
       icon: Moon,
     },
   ];
@@ -67,7 +67,7 @@ export function ThemeSelector() {
             role="radio"
             aria-checked={isSelected}
             onClick={() => setThemePreference(option.id)}
-            className={`flex items-center gap-3 rounded-xl border px-3.5 py-3 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 ${
+            className={`flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 ${
               isSelected
                 ? 'border-indigo-600 bg-indigo-50 text-indigo-950 ring-1 ring-indigo-600/30 dark:border-indigo-500 dark:bg-indigo-600/20 dark:text-white dark:ring-indigo-500/40'
                 : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950/60 dark:text-slate-300 dark:hover:bg-slate-800/70'
@@ -83,8 +83,10 @@ export function ThemeSelector() {
               <Icon className="h-4 w-4" aria-hidden="true" />
             </div>
             <div className="min-w-0">
-              <p className="text-sm font-semibold">{option.label}</p>
-              <p className="truncate text-xs text-slate-600 dark:text-slate-400">{option.hint}</p>
+              <p className="text-sm font-semibold leading-tight">{option.label}</p>
+              <p className="mt-0.5 text-xs leading-tight text-slate-600 dark:text-slate-400">
+                {option.hint}
+              </p>
             </div>
           </button>
         );

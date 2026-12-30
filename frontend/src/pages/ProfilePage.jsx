@@ -11,15 +11,20 @@ import {
   RotateCcw,
   ShieldCheck,
   Trash2,
+  Upload,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { uploadsApi } from '../api/client';
 import { ThemeSelector, ThemeToggle } from '../components/ThemeToggle';
 import { UserAvatar } from '../components/UserAvatar';
 import { useAuth } from '../context/AuthContext';
 import { formatExactDateTime, formatLastSeen } from '../utils/date';
 
 const USERNAME_REGEX = /^[a-zA-Z0-9_.-]{3,30}$/;
-const HTTP_URL_REGEX = /^https?:\/\/[^\s/$.?#].[^\s]*$/i;
+const HTTPS_URL_REGEX = /^https:\/\/[^\s/$.?#].[^\s]*$/i;
+const LOCAL_HTTP_URL_REGEX = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/[^\s]*$/i;
+const UPLOAD_PATH_REGEX = /^\/api\/uploads\/[a-f0-9]{32}(?:\.[a-z0-9]{1,10})?$/;
+const MAX_AVATAR_BYTES = 10 * 1024 * 1024;
 
 function validateDisplayName(value) {
   const cleaned = value.trim();
@@ -46,7 +51,13 @@ function validateAvatarUrl(value) {
   const cleaned = value.trim();
   if (!cleaned) return '';
   if (cleaned.length > 500) return 'Avatar URL must be 500 characters or fewer.';
-  if (!HTTP_URL_REGEX.test(cleaned)) return 'Enter a valid URL starting with http:// or https://.';
+  if (
+    !HTTPS_URL_REGEX.test(cleaned) &&
+    !UPLOAD_PATH_REGEX.test(cleaned) &&
+    !LOCAL_HTTP_URL_REGEX.test(cleaned)
+  ) {
+    return 'Enter an https:// image URL or upload a photo.';
+  }
   return '';
 }
 
@@ -80,6 +91,7 @@ export function ProfilePage() {
   });
   const [submitAttempted, setSubmitAttempted] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [serverError, setServerError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
 
@@ -87,6 +99,7 @@ export function ProfilePage() {
   const usernameRef = useRef(null);
   const bioRef = useRef(null);
   const avatarUrlRef = useRef(null);
+  const avatarFileRef = useRef(null);
 
   useEffect(() => {
     if (user) {
@@ -152,6 +165,39 @@ export function ProfilePage() {
     setSubmitAttempted(false);
     setServerError('');
     setSuccessMessage('');
+  }
+
+  async function handleAvatarUpload(event) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+
+    setServerError('');
+    setSuccessMessage('');
+
+    if (!file.type.startsWith('image/') || file.type === 'image/svg+xml') {
+      setServerError('Please select a JPG, PNG, WebP, or GIF image.');
+      return;
+    }
+    if (file.size === 0) {
+      setServerError('Selected image file is empty.');
+      return;
+    }
+    if (file.size > MAX_AVATAR_BYTES) {
+      setServerError('Avatar image exceeds the 10 MB maximum upload size.');
+      return;
+    }
+
+    setIsUploadingAvatar(true);
+    try {
+      const uploaded = await uploadsApi.uploadFile(file);
+      setForm((prev) => ({ ...prev, avatar_url: uploaded.attachment_url }));
+      setTouched((prev) => ({ ...prev, avatar_url: true }));
+    } catch (err) {
+      setServerError(err.message || 'Could not upload avatar image.');
+    } finally {
+      setIsUploadingAvatar(false);
+    }
   }
 
   async function handleSubmit(event) {
@@ -339,34 +385,6 @@ export function ProfilePage() {
               </p>
             </header>
 
-            {serverError && (
-              <div
-                role="alert"
-                aria-live="polite"
-                className="mb-5 flex items-start gap-2.5 rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-3 text-sm text-rose-800 dark:border-rose-500/40 dark:bg-rose-950/50 dark:text-rose-200"
-              >
-                <AlertCircle
-                  className="mt-0.5 h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400"
-                  aria-hidden="true"
-                />
-                <span>{serverError}</span>
-              </div>
-            )}
-
-            {successMessage && (
-              <div
-                role="status"
-                aria-live="polite"
-                className="mb-5 flex items-start gap-2.5 rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-3 text-sm text-emerald-900 dark:border-emerald-500/40 dark:bg-emerald-950/40 dark:text-emerald-200"
-              >
-                <CheckCircle2
-                  className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400"
-                  aria-hidden="true"
-                />
-                <span>{successMessage}</span>
-              </div>
-            )}
-
             <form onSubmit={handleSubmit} noValidate className="space-y-5">
               <div className="space-y-1.5">
                 <label
@@ -441,7 +459,9 @@ export function ProfilePage() {
                   autoCorrect="off"
                   enterKeyHint="next"
                   required
-                  pattern="[a-zA-Z0-9_.-]{3,30}"
+                  minLength={3}
+                  maxLength={30}
+                  pattern="[a-zA-Z0-9._\-]{3,30}"
                   aria-invalid={showError.username ? 'true' : 'false'}
                   aria-describedby={
                     showError.username
@@ -511,20 +531,29 @@ export function ProfilePage() {
                   htmlFor="profile-avatar-url"
                   className="block text-sm font-medium text-slate-700 dark:text-slate-200"
                 >
-                  Avatar URL
+                  Avatar photo
                 </label>
                 <span
                   id="profile-avatar-hint"
                   className="block text-xs text-slate-600 dark:text-slate-400"
                 >
-                  Direct https:// image link. Leave blank to display your initials.
+                  Upload an image or paste an https:// link. Leave blank to display your initials.
                 </span>
-                <div className="flex gap-2">
+                <input
+                  ref={avatarFileRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  onChange={handleAvatarUpload}
+                  className="visually-hidden"
+                  tabIndex={-1}
+                />
+                <div className="flex flex-wrap sm:flex-nowrap gap-2">
                   <input
                     ref={avatarUrlRef}
                     id="profile-avatar-url"
                     name="avatar_url"
-                    type="url"
+                    type="text"
+                    inputMode="url"
                     value={form.avatar_url}
                     onChange={updateField('avatar_url')}
                     onBlur={markTouched('avatar_url')}
@@ -540,12 +569,25 @@ export function ProfilePage() {
                         ? 'profile-avatar-hint profile-avatar-error'
                         : 'profile-avatar-hint'
                     }
-                    className={`auth-input block w-full min-h-12 rounded-xl border bg-white px-3.5 py-2.5 text-base text-slate-900 placeholder:text-slate-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 dark:bg-slate-950/80 dark:text-white dark:placeholder:text-slate-500 transition-colors ${
+                    className={`auth-input block min-w-0 flex-1 min-h-12 rounded-xl border bg-white px-3.5 py-2.5 text-base text-slate-900 placeholder:text-slate-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 dark:bg-slate-950/80 dark:text-white dark:placeholder:text-slate-500 transition-colors ${
                       showError.avatar_url
                         ? 'border-rose-500 dark:border-rose-400 user-invalid-fallback'
                         : 'border-slate-400/80 hover:border-slate-500 dark:border-slate-700 dark:hover:border-slate-600'
                     }`}
                   />
+                  <button
+                    type="button"
+                    onClick={() => avatarFileRef.current?.click()}
+                    disabled={isUploadingAvatar || isSaving}
+                    className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-400/80 bg-white px-3.5 text-sm font-medium text-slate-700 hover:border-slate-500 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-800 transition-colors"
+                  >
+                    {isUploadingAvatar ? (
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Upload className="h-4 w-4" aria-hidden="true" />
+                    )}
+                    <span>{isUploadingAvatar ? 'Uploading…' : 'Upload'}</span>
+                  </button>
                   {form.avatar_url && (
                     <button
                       type="button"
@@ -554,7 +596,7 @@ export function ProfilePage() {
                         setSuccessMessage('');
                       }}
                       aria-label="Clear avatar URL"
-                      className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-xl border border-slate-400/80 bg-white px-3 text-slate-500 hover:border-slate-500 hover:text-rose-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:border-slate-700 dark:bg-slate-950/80 dark:text-slate-400 dark:hover:border-slate-600 dark:hover:text-rose-300 transition-colors"
+                      className="inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center rounded-xl border border-slate-400/80 bg-white px-3 text-slate-500 hover:border-slate-500 hover:text-rose-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:border-slate-700 dark:bg-slate-950/80 dark:text-slate-400 dark:hover:border-slate-600 dark:hover:text-rose-300 transition-colors"
                     >
                       <Trash2 className="h-4 w-4" aria-hidden="true" />
                     </button>
@@ -571,37 +613,81 @@ export function ProfilePage() {
                 )}
               </div>
 
-              <div className="flex items-center justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 dark:border-slate-800 dark:bg-slate-950/60">
+              <label
+                htmlFor="profile-online-status"
+                className="flex items-center justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 cursor-pointer dark:border-slate-800 dark:bg-slate-950/60"
+              >
                 <div>
-                  <label
-                    htmlFor="profile-online-status"
-                    className="block text-sm font-medium text-slate-800 dark:text-slate-200 cursor-pointer"
-                  >
+                  <span className="block text-sm font-medium text-slate-800 dark:text-slate-200">
                     Show as online
-                  </label>
+                  </span>
                   <p className="text-xs text-slate-600 dark:text-slate-400">
                     Let contacts see when you are active on Connectify.
                   </p>
                 </div>
-                <input
-                  id="profile-online-status"
-                  name="is_online"
-                  type="checkbox"
-                  role="switch"
-                  aria-checked={form.is_online}
-                  {...{ switch: '' }}
-                  checked={form.is_online}
-                  onChange={updateField('is_online')}
-                  className="h-5 w-5 cursor-pointer accent-indigo-600 dark:accent-indigo-500 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-500"
-                />
-              </div>
+                <span className="relative inline-flex shrink-0 items-center">
+                  <input
+                    id="profile-online-status"
+                    name="is_online"
+                    type="checkbox"
+                    role="switch"
+                    aria-checked={form.is_online}
+                    {...{ switch: '' }}
+                    checked={form.is_online}
+                    onChange={updateField('is_online')}
+                    className="peer visually-hidden"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className={`relative inline-flex h-7 w-12 items-center rounded-full border transition-colors peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-indigo-500 ${
+                      form.is_online
+                        ? 'border-indigo-600 bg-indigo-600'
+                        : 'border-slate-400 bg-slate-300 dark:border-slate-600 dark:bg-slate-700'
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${
+                        form.is_online ? 'translate-x-6' : 'translate-x-1'
+                      }`}
+                    />
+                  </span>
+                </span>
+              </label>
+
+              {serverError && (
+                <div
+                  role="alert"
+                  aria-live="polite"
+                  className="flex items-start gap-2.5 rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-3 text-sm text-rose-800 dark:border-rose-500/40 dark:bg-rose-950/50 dark:text-rose-200"
+                >
+                  <AlertCircle
+                    className="mt-0.5 h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400"
+                    aria-hidden="true"
+                  />
+                  <span>{serverError}</span>
+                </div>
+              )}
+
+              {successMessage && (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="flex items-start gap-2.5 rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-3 text-sm text-emerald-900 dark:border-emerald-500/40 dark:bg-emerald-950/40 dark:text-emerald-200"
+                >
+                  <CheckCircle2
+                    className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400"
+                    aria-hidden="true"
+                  />
+                  <span>{successMessage}</span>
+                </div>
+              )}
 
               <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:items-center sm:justify-end">
                 {isDirty && (
                   <button
                     type="button"
                     onClick={handleReset}
-                    disabled={isSaving}
+                    disabled={isSaving || isUploadingAvatar}
                     className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:bg-slate-800 transition-colors"
                   >
                     <RotateCcw className="h-4 w-4" aria-hidden="true" />
@@ -611,11 +697,17 @@ export function ProfilePage() {
 
                 <button
                   type="submit"
-                  disabled={isSaving}
-                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-6 py-2.5 text-base font-semibold text-white shadow-lg shadow-indigo-600/25 hover:bg-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400 disabled:cursor-not-allowed disabled:opacity-60 transition-colors"
+                  disabled={isSaving || isUploadingAvatar || !isDirty}
+                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-6 py-2.5 text-base font-semibold text-white shadow-lg shadow-indigo-600/25 hover:bg-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400 disabled:cursor-not-allowed disabled:opacity-50 transition-colors"
                 >
                   {isSaving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                  <span>{isSaving ? 'Saving…' : 'Save changes'}</span>
+                  <span>
+                    {isSaving
+                      ? 'Saving…'
+                      : isDirty
+                        ? 'Save changes'
+                        : 'Saved'}
+                  </span>
                 </button>
               </div>
             </form>

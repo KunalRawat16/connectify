@@ -6,7 +6,9 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.schemas.auth import USERNAME_PATTERN
 
-HTTP_URL_PATTERN = re.compile(r"^https?://[^\s/$.?#].[^\s]*$", re.IGNORECASE)
+HTTPS_URL_PATTERN = re.compile(r"^https://[^\s/$.?#].[^\s]*$", re.IGNORECASE)
+LOCAL_HTTP_URL_PATTERN = re.compile(r"^http://(localhost|127\.0\.0\.1)(:\d+)?/[^\s]*$", re.IGNORECASE)
+UPLOAD_PATH_PATTERN = re.compile(r"^/api/uploads/[a-f0-9]{32}(?:\.[a-z0-9]{1,10})?$")
 
 
 class UserProfileUpdate(BaseModel):
@@ -56,8 +58,12 @@ class UserProfileUpdate(BaseModel):
         cleaned = value.strip()
         if not cleaned:
             return None
-        if not HTTP_URL_PATTERN.match(cleaned):
-            raise ValueError("Avatar URL must start with http:// or https://.")
+        if not (
+            HTTPS_URL_PATTERN.match(cleaned)
+            or UPLOAD_PATH_PATTERN.match(cleaned)
+            or LOCAL_HTTP_URL_PATTERN.match(cleaned)
+        ):
+            raise ValueError("Avatar URL must start with https:// or be an uploaded photo.")
         return cleaned
 
 

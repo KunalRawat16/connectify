@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { resolveAttachmentUrl } from '../api/client';
 
 const SIZE_CLASSES = {
   sm: 'h-9 w-9 text-xs rounded-xl',
@@ -24,9 +25,11 @@ export function UserAvatar({
 }) {
   const [imageError, setImageError] = useState(false);
 
+  const resolvedAvatarUrl = resolveAttachmentUrl(avatarUrl);
+
   useEffect(() => {
     setImageError(false);
-  }, [avatarUrl]);
+  }, [resolvedAvatarUrl]);
 
   const label = displayName || username || 'User';
   const initials = label
@@ -42,9 +45,9 @@ export function UserAvatar({
 
   return (
     <div className="relative inline-flex shrink-0">
-      {avatarUrl && !imageError ? (
+      {resolvedAvatarUrl && !imageError ? (
         <img
-          src={avatarUrl}
+          src={resolvedAvatarUrl}
           alt={label}
           onError={() => setImageError(true)}
           referrerPolicy="no-referrer"
