@@ -128,14 +128,17 @@ export function CreateGroupModal({ isOpen, onClose, onCreated }) {
       {...{ closedby: 'any' }}
       onClose={onClose}
       aria-labelledby="create-group-title"
-      className="m-auto w-full max-w-md rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-2xl dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+      className="m-auto w-[calc(100%-1.5rem)] sm:w-full max-w-md max-h-[90dvh] overflow-hidden rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-2xl dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
     >
-      <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-slate-800">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700 dark:bg-indigo-600/20 dark:text-indigo-300">
+      <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3.5 sm:px-5 sm:py-4 dark:border-slate-800">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700 dark:bg-indigo-600/20 dark:text-indigo-300">
             <Users className="h-4 w-4" aria-hidden="true" />
           </div>
-          <h1 id="create-group-title" className="text-lg font-semibold text-slate-900 dark:text-white">
+          <h1
+            id="create-group-title"
+            className="truncate text-base sm:text-lg font-semibold text-slate-900 dark:text-white"
+          >
             New group chat
           </h1>
         </div>
@@ -143,13 +146,17 @@ export function CreateGroupModal({ isOpen, onClose, onCreated }) {
           type="button"
           onClick={onClose}
           aria-label="Close modal"
-          className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+          className="inline-flex h-11 w-11 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
 
-      <form onSubmit={handleSubmit} noValidate className="p-5 space-y-4">
+      <form
+        onSubmit={handleSubmit}
+        noValidate
+        className="max-h-[calc(90dvh-4.5rem)] overflow-y-auto overscroll-y-contain p-4 sm:p-5 space-y-4"
+      >
         {error && (
           <div
             role="alert"

@@ -91,7 +91,81 @@
   }
 }
 
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  body {
+    overflow-wrap: break-word;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p,
+  li {
+    text-wrap: pretty;
+  }
+
+  :where(a, code) {
+    overflow-wrap: anywhere;
+  }
+
+  img,
+  video {
+    max-inline-size: 100%;
+    block-size: auto;
+  }
+}
+
 @layer utilities {
+  /* Dynamic viewport height with fallback for mobile address-bar and keyboard resizing */
+  .h-dvh-safe {
+    height: 100vh;
+    height: 100dvh;
+  }
+
+  .min-h-dvh-safe {
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  /* Safe-area inset helpers for notched and edge-to-edge mobile screens */
+  .safe-top-bar {
+    padding-top: max(0.625rem, env(safe-area-inset-top, 0px));
+    padding-left: max(0.75rem, env(safe-area-inset-left, 0px));
+    padding-right: max(0.75rem, env(safe-area-inset-right, 0px));
+  }
+
+  .safe-bottom-bar {
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+    padding-left: max(0.75rem, env(safe-area-inset-left, 0px));
+    padding-right: max(0.75rem, env(safe-area-inset-right, 0px));
+  }
+
+  .safe-x-inset {
+    padding-left: max(1rem, env(safe-area-inset-left, 0px));
+    padding-right: max(1rem, env(safe-area-inset-right, 0px));
+  }
+
+  /* Extend tap target on touch screens without expanding visual icon bounds */
+  @media (pointer: coarse) {
+    .touch-hit-area {
+      position: relative;
+    }
+
+    .touch-hit-area::after {
+      content: '';
+      position: absolute;
+      inset: -8px;
+    }
+  }
+
   /* Hides content visually while keeping it accessible to screen readers */
   .visually-hidden:where(:not(:focus-within, :active)) {
     position: absolute !important;

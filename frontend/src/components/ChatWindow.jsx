@@ -155,8 +155,21 @@ export function ChatWindow({
       onTypingChange?.(false);
     }
     clearTimeout(typingStopTimerRef.current);
-    textareaRef.current?.focus();
+    if (textareaRef.current) {
+      textareaRef.current.style.height = 'auto';
+      // Avoid stealing focus and forcing the soft keyboard open immediately on small touch devices
+      if (typeof window === 'undefined' || window.innerWidth >= 1024) {
+        textareaRef.current.focus();
+      }
+    }
   }, [conversation?.id, onTypingChange]);
+
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 128)}px`;
+  }, [draft]);
 
   useEffect(() => {
     return () => {
@@ -366,14 +379,14 @@ export function ChatWindow({
       )}
 
       {/* Chat Header */}
-      <header className="flex items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 py-3.5 sm:px-5 dark:border-slate-800 dark:bg-slate-900/90">
-        <div className="flex items-center gap-3 min-w-0">
+      <header className="flex items-center justify-between gap-2.5 border-b border-slate-200 bg-white/95 safe-top-bar pb-3 sm:gap-3 sm:px-5 sm:py-3.5 dark:border-slate-800 dark:bg-slate-900/90">
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
           {onBack && (
             <button
               type="button"
               onClick={onBack}
               aria-label="Back to conversations"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 lg:hidden dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:bg-slate-800"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 lg:hidden dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:bg-slate-800"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -394,9 +407,9 @@ export function ChatWindow({
             />
           )}
 
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <h2 className="truncate text-base font-semibold text-slate-900 dark:text-white">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+              <h2 className="text-sm sm:text-base font-semibold leading-snug text-slate-900 dark:text-white break-words">
                 {isGroup
                   ? conversation?.name || 'Group Chat'
                   : otherUser?.display_name || 'Direct Chat'}
@@ -448,7 +461,7 @@ export function ChatWindow({
             type="button"
             onClick={onOpenGroupInfo}
             aria-label="Open group members and settings"
-            className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:bg-slate-800 transition-colors"
+            className="inline-flex min-h-11 min-w-11 sm:min-h-10 sm:min-w-0 shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-2.5 sm:px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:bg-slate-800 transition-colors"
           >
             <Users className="h-4 w-4 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
             <span className="hidden sm:inline">Members</span>
@@ -459,7 +472,7 @@ export function ChatWindow({
       {/* Message Feed */}
       <div
         ref={scrollContainerRef}
-        className="flex-1 overflow-y-auto px-4 py-4 sm:px-5 space-y-3"
+        className="flex-1 overflow-y-auto overscroll-y-contain px-3 py-3 sm:px-5 sm:py-4 space-y-3"
       >
         {hasMore && (
           <div className="flex justify-center pb-2">
@@ -609,7 +622,7 @@ export function ChatWindow({
                         </div>
                       )}
                       <div
-                      className={`max-w-[82%] sm:max-w-[72%] rounded-2xl px-3.5 py-2.5 shadow-sm ${
+                      className={`max-w-[88%] sm:max-w-[72%] rounded-2xl px-3.5 py-2.5 shadow-sm ${
                         isOwn
                           ? message.failed
                             ? 'rounded-br-md border border-rose-300 bg-rose-50 text-rose-900 dark:border-rose-500/60 dark:bg-rose-950/70 dark:text-rose-100'
@@ -675,7 +688,7 @@ export function ChatWindow({
 
                       {message.content && (
                         <p
-                          className={`whitespace-pre-wrap break-words text-sm leading-relaxed ${
+                          className={`whitespace-pre-wrap [overflow-wrap:anywhere] text-sm leading-relaxed ${
                             isImageAttachment || isFileAttachment ? 'mt-2' : ''
                           }`}
                         >
@@ -786,7 +799,7 @@ export function ChatWindow({
       </div>
 
       {/* Composer & Attachment Preview */}
-      <footer className="border-t border-slate-200 bg-white/95 p-3 sm:p-4 dark:border-slate-800 dark:bg-slate-900/90">
+      <footer className="border-t border-slate-200 bg-white/95 pt-2.5 safe-bottom-bar sm:p-4 dark:border-slate-800 dark:bg-slate-900/90">
         {sendError && (
           <p
             role="alert"
@@ -914,19 +927,19 @@ export function ChatWindow({
         {...{ closedby: 'any' }}
         onClose={() => setLightboxImage(null)}
         aria-label={lightboxImage?.name || 'Image preview'}
-        className="m-auto max-h-[90vh] max-w-[92vw] rounded-2xl border border-slate-200 bg-white p-3 text-slate-900 shadow-2xl dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+        className="m-auto w-[calc(100%-1.5rem)] sm:w-auto max-h-[90dvh] max-w-[94vw] overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 text-slate-900 shadow-2xl dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
       >
         {lightboxImage && (
           <div className="flex flex-col gap-3">
-            <div className="flex items-center justify-between gap-4 px-1">
+            <div className="flex items-center justify-between gap-3 px-1">
               <p className="truncate text-sm font-medium text-slate-800 dark:text-slate-200">
                 {lightboxImage.name}
               </p>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 shrink-0">
                 <a
                   href={lightboxImage.url}
                   download={lightboxImage.name}
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                  className="inline-flex min-h-11 sm:min-h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
                 >
                   <Download className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Download</span>
@@ -936,7 +949,7 @@ export function ChatWindow({
                   onClick={() => setLightboxImage(null)}
                   autoFocus
                   aria-label="Close image preview"
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
+                  className="inline-flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -946,7 +959,7 @@ export function ChatWindow({
             <img
               src={lightboxImage.url}
               alt={lightboxImage.name}
-              className="max-h-[76vh] w-auto max-w-full rounded-xl object-contain"
+              className="max-h-[72dvh] w-auto max-w-full mx-auto rounded-xl object-contain"
             />
           </div>
         )}

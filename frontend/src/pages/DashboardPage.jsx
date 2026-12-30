@@ -131,6 +131,40 @@ export function DashboardPage() {
     const unread = conv.unread_count || 0;
     setUnreadDividerByConv((prev) => ({ ...prev, [conv.id]: unread }));
     setActiveConversationId(conv.id);
+
+    if (
+      typeof window !== 'undefined' &&
+      window.innerWidth < 1024 &&
+      window.history.state?.connectifyChatId !== conv.id
+    ) {
+      window.history.pushState({ connectifyChatId: conv.id }, '');
+    }
+  }, []);
+
+  const handleCloseActiveConversation = useCallback(() => {
+    if (
+      typeof window !== 'undefined' &&
+      window.innerWidth < 1024 &&
+      window.history.state?.connectifyChatId
+    ) {
+      window.history.back();
+      return;
+    }
+    setActiveConversationId(null);
+  }, []);
+
+  useEffect(() => {
+    const handlePopState = (event) => {
+      if (typeof window !== 'undefined' && window.innerWidth >= 1024) return;
+      const nextChatId = event.state?.connectifyChatId || null;
+      setActiveConversationId(nextChatId);
+      if (!nextChatId) {
+        setIsGroupInfoOpen(false);
+      }
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
   // Load message history when switching active conversation
@@ -510,7 +544,7 @@ export function DashboardPage() {
         const exists = prev.some((c) => c.id === conv.id);
         return exists ? prev : [conv, ...prev];
       });
-      setActiveConversationId(conv.id);
+      handleSelectConversation(conv);
       setSidebarTab('chats');
     } finally {
       setStartingUserId(null);
@@ -661,20 +695,24 @@ export function DashboardPage() {
   );
 
   return (
-    <div className="flex h-screen flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-      {/* Top Navbar */}
-      <header className="shrink-0 border-b border-slate-200 bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-900/90">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 shadow-lg shadow-indigo-600/20">
+    <div className="flex h-dvh-safe flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+      {/* Top Navbar (collapses on mobile when viewing an active chat for full-screen ergonomics) */}
+      <header
+        className={`${
+          activeConversation ? 'hidden lg:block' : 'block'
+        } shrink-0 border-b border-slate-200 bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-900/90`}
+      >
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 safe-top-bar pb-2.5 sm:gap-3 sm:px-6 sm:py-3">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-600 shadow-lg shadow-indigo-600/20">
               <MessageSquare className="h-5 w-5 text-white" aria-hidden="true" />
             </div>
-            <span className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
+            <span className="truncate text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white">
               Connectify
             </span>
 
             <span
-              className={`hidden sm:inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] sm:px-2.5 sm:text-xs font-medium ${
                 wsStatus === 'connected'
                   ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300'
                   : 'bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300'
@@ -685,7 +723,7 @@ export function DashboardPage() {
               ) : (
                 <WifiOff className="h-3 w-3" aria-hidden="true" />
               )}
-              <span>
+              <span className="hidden xs:inline sm:inline">
                 {wsStatus === 'connected'
                   ? 'Live'
                   : wsStatus === 'reconnecting'
@@ -697,12 +735,13 @@ export function DashboardPage() {
             </span>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             <ThemeToggle />
 
             <Link
               to="/profile"
-              className="inline-flex min-h-10 items-center gap-2.5 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:bg-slate-800 transition-colors"
+              aria-label="Account profile"
+              className="inline-flex min-h-11 min-w-11 sm:min-h-10 sm:min-w-0 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-2 sm:px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:bg-slate-800 transition-colors"
             >
               <UserAvatar
                 displayName={user?.display_name}
@@ -712,14 +751,14 @@ export function DashboardPage() {
                 size="sm"
                 showStatus
               />
-              <span className="hidden sm:inline">{user?.display_name}</span>
-              <span className="sm:hidden">Profile</span>
+              <span className="hidden sm:inline max-w-[140px] truncate">{user?.display_name}</span>
             </Link>
 
             <button
               type="button"
               onClick={logout}
-              className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:bg-slate-800 transition-colors"
+              aria-label="Sign out"
+              className="inline-flex min-h-11 min-w-11 sm:min-h-10 sm:min-w-0 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-2.5 sm:px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:bg-slate-800 transition-colors"
             >
               <LogOut className="h-4 w-4" aria-hidden="true" />
               <span className="hidden sm:inline">Sign out</span>
@@ -737,11 +776,11 @@ export function DashboardPage() {
               activeConversation ? 'hidden lg:flex' : 'flex'
             } w-full lg:w-[360px] shrink-0 flex-col border-r border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900/90`}
           >
-            <div className="grid grid-cols-2 gap-1 border-b border-slate-200 p-2 dark:border-slate-800">
+            <div className="grid grid-cols-2 gap-1.5 border-b border-slate-200 p-2 dark:border-slate-800">
               <button
                 type="button"
                 onClick={() => setSidebarTab('chats')}
-                className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 ${
+                className={`inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 ${
                   sidebarTab === 'chats'
                     ? 'bg-indigo-600 text-white shadow'
                     : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-slate-200'
@@ -759,7 +798,7 @@ export function DashboardPage() {
               <button
                 type="button"
                 onClick={() => setSidebarTab('people')}
-                className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 ${
+                className={`inline-flex min-h-11 sm:min-h-10 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 ${
                   sidebarTab === 'people'
                     ? 'bg-indigo-600 text-white shadow'
                     : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-slate-200'
@@ -779,14 +818,14 @@ export function DashboardPage() {
                   <button
                     type="button"
                     onClick={() => setIsCreateGroupOpen(true)}
-                    className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-indigo-100 px-2.5 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:bg-indigo-600/20 dark:text-indigo-300 dark:hover:bg-indigo-600/35 transition-colors"
+                    className="touch-hit-area inline-flex min-h-9 sm:min-h-8 items-center gap-1 rounded-lg bg-indigo-100 px-2.5 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:bg-indigo-600/20 dark:text-indigo-300 dark:hover:bg-indigo-600/35 transition-colors"
                   >
                     <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>New group</span>
                   </button>
                 </div>
 
-                <div className="flex-1 overflow-y-auto p-2.5 space-y-1">
+                <div className="flex-1 overflow-y-auto overscroll-y-contain p-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:pb-2.5 space-y-1">
                 {isLoadingConversations ? (
                   <div className="flex items-center justify-center gap-2 py-12 text-sm text-slate-600 dark:text-slate-400">
                     <Loader2
@@ -1035,7 +1074,7 @@ export function DashboardPage() {
                 onRetryMessage={handleRetryMessage}
                 onTypingChange={handleTypingChange}
                 onOpenGroupInfo={() => setIsGroupInfoOpen(true)}
-                onBack={() => setActiveConversationId(null)}
+                onBack={handleCloseActiveConversation}
               />
             ) : (
               <div className="flex flex-1 flex-col items-center justify-center bg-slate-50/60 px-6 text-center dark:bg-transparent">
@@ -1084,7 +1123,7 @@ export function DashboardPage() {
             const exists = prev.some((c) => c.id === created.id);
             return exists ? prev : [created, ...prev];
           });
-          setActiveConversationId(created.id);
+          handleSelectConversation(created);
           setSidebarTab('chats');
         }}
       />
@@ -1111,7 +1150,7 @@ export function DashboardPage() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-5 right-5 z-50 flex max-w-sm items-start gap-3 rounded-2xl border border-indigo-200 bg-white/95 p-4 shadow-2xl backdrop-blur dark:border-indigo-500/40 dark:bg-slate-900/95"
+          className="fixed top-[max(0.75rem,env(safe-area-inset-top))] inset-x-3 sm:top-auto sm:bottom-5 sm:left-auto sm:right-5 sm:w-full sm:max-w-sm z-50 flex items-start gap-3 rounded-2xl border border-indigo-200 bg-white/95 p-3.5 sm:p-4 shadow-2xl backdrop-blur dark:border-indigo-500/40 dark:bg-slate-900/95"
         >
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700 dark:bg-indigo-600/20 dark:text-indigo-300">
             <MessageSquare className="h-4 w-4" aria-hidden="true" />
@@ -1126,11 +1165,18 @@ export function DashboardPage() {
             <button
               type="button"
               onClick={() => {
-                setActiveConversationId(toastNotification.conversationId);
+                const targetConv = conversationsRef.current.find(
+                  (c) => c.id === toastNotification.conversationId,
+                );
+                if (targetConv) {
+                  handleSelectConversation(targetConv);
+                } else {
+                  setActiveConversationId(toastNotification.conversationId);
+                }
                 setSidebarTab('chats');
                 setToastNotification(null);
               }}
-              className="mt-2 text-xs font-semibold text-indigo-600 hover:text-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 rounded dark:text-indigo-400 dark:hover:text-indigo-300"
+              className="mt-2 inline-flex min-h-8 items-center text-xs font-semibold text-indigo-600 hover:text-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 rounded dark:text-indigo-400 dark:hover:text-indigo-300"
             >
               Open chat
             </button>
@@ -1139,7 +1185,7 @@ export function DashboardPage() {
             type="button"
             onClick={() => setToastNotification(null)}
             aria-label="Dismiss notification"
-            className="rounded-lg p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+            className="touch-hit-area rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>

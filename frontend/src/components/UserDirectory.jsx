@@ -166,7 +166,7 @@ export function UserDirectory({ onStartChat, startingUserId = null }) {
             type="button"
             onClick={() => setOnlineOnly(false)}
             aria-pressed={!onlineOnly}
-            className={`flex-1 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 ${
+            className={`flex-1 min-h-10 sm:min-h-8 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 ${
               !onlineOnly
                 ? 'bg-indigo-600 text-white shadow'
                 : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
@@ -178,7 +178,7 @@ export function UserDirectory({ onStartChat, startingUserId = null }) {
             type="button"
             onClick={() => setOnlineOnly(true)}
             aria-pressed={onlineOnly}
-            className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 ${
+            className={`flex-1 min-h-10 sm:min-h-8 inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 ${
               onlineOnly
                 ? 'bg-emerald-600 text-white shadow dark:bg-emerald-600/80'
                 : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
@@ -221,7 +221,7 @@ export function UserDirectory({ onStartChat, startingUserId = null }) {
                 type="button"
                 onClick={() => setSearchQuery('')}
                 aria-label="Clear search query"
-                className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                className="touch-hit-area absolute right-1.5 top-1/2 flex h-9 w-9 sm:h-8 sm:w-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -240,7 +240,7 @@ export function UserDirectory({ onStartChat, startingUserId = null }) {
         )}
       </div>
 
-      <div className="flex-1 overflow-y-auto p-3 space-y-2">
+      <div className="flex-1 overflow-y-auto overscroll-y-contain p-2.5 sm:p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:pb-3 space-y-2">
         {isLoading ? (
           <div className="flex items-center justify-center gap-2 py-10 text-sm text-slate-600 dark:text-slate-400">
             <Loader2
@@ -325,7 +325,7 @@ export function UserDirectory({ onStartChat, startingUserId = null }) {
                           onClick={() => onStartChat(person)}
                           disabled={isStarting}
                           aria-label={`Message ${person.display_name}`}
-                          className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg bg-indigo-100 px-2.5 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 disabled:opacity-50 dark:bg-indigo-600/20 dark:text-indigo-300 dark:hover:bg-indigo-600/35 transition-colors"
+                          className="inline-flex min-h-11 sm:min-h-9 shrink-0 items-center gap-1.5 rounded-lg bg-indigo-100 px-3 sm:px-2.5 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 disabled:opacity-50 dark:bg-indigo-600/20 dark:text-indigo-300 dark:hover:bg-indigo-600/35 transition-colors"
                         >
                           {isStarting ? (
                             <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
